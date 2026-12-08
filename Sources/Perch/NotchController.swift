@@ -1,0 +1,195 @@
+import AppKit
+import Combine
+import QuartzCore
+
+final class NotchModel: ObservableObject {
+    @Published var isOpen = false
+    @Published var notchSize = CGSize(width: 184, height: 32)
+    @Published var openSize = CGSize(width: 660, height: 164)
+}
+
+final class NotchController {
+    let model = NotchModel()
+    let battery = BatteryService()
+
+    private let panel: NotchPanel
+    private var geometry: NotchGeometry?
+    private var timer: Timer?
+    private var openItem: DispatchWorkItem?
+    private var closeItem: DispatchWorkItem?
+    private var screenObserver: NSObjectProtocol?
+    private var spaceObserver: NSObjectProtocol?
+    private var started = false
+
+    private let openDelay: TimeInterval = 0.15
+    private let closeDelay: TimeInterval = 0.30
+    private let pollInterval: TimeInterval = 1.0 / 30.0
+
+    init() {
+        let geometry = NotchGeometry.resolve()
+        self.geometry = geometry
+        let notch = geometry?.notchRect ?? NSRect(x: 0, y: 0, width: 184, height: 32)
+        model.notchSize = notch.size
+        model.openSize = Self.openSize(for: notch.size)
+        panel = NotchPanel(contentRect: notch)
+        panel.install(rootView: NotchView(model: model, battery: battery))
+    }
+
+    func start() {
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard !started else { return }
+        started = true
+        applyGeometry(animated: false)
+        panel.orderFrontRegardless()
+
+        let timer = Timer(timeInterval: pollInterval, repeats: true) { [weak self] _ in
+            self?.pollCursor()
+        }
+        timer.tolerance = pollInterval * 0.25
+        RunLoop.main.add(timer, forMode: .common)
+        self.timer = timer
+
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.applyGeometry(animated: false)
+            self?.panel.orderFrontRegardless()
+        }
+        spaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.activeSpaceDidChangeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.panel.orderFrontRegardless()
+        }
+    }
+
+    deinit {
+        timer?.invalidate()
+        openItem?.cancel()
+        closeItem?.cancel()
+        if let screenObserver {
+            NotificationCenter.default.removeObserver(screenObserver)
+        }
+        if let spaceObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
+        }
+    }
+
+    private func pollCursor() {
+        if hoverRect.contains(NSEvent.mouseLocation) {
+            scheduleOpen()
+        } else {
+            scheduleClose()
+        }
+    }
+
+    private func scheduleOpen() {
+        cancelClose()
+        guard !model.isOpen, openItem == nil else { return }
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.openItem = nil
+            self.setOpen(true)
+        }
+        openItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + openDelay, execute: item)
+    }
+
+    private func scheduleClose() {
+        cancelOpen()
+        guard model.isOpen, closeItem == nil else { return }
+        let item = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.closeItem = nil
+            self.setOpen(false)
+        }
+        closeItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + closeDelay, execute: item)
+    }
+
+    private func cancelOpen() {
+        openItem?.cancel()
+        openItem = nil
+    }
+
+    private func cancelClose() {
+        closeItem?.cancel()
+        closeItem = nil
+    }
+
+    private func setOpen(_ open: Bool) {
+        guard model.isOpen != open else { return }
+        if open {
+            battery.setMonitoring(true)
+        }
+        model.isOpen = open
+        panel.ignoresMouseEvents = !open
+        if open {
+            panel.orderFrontRegardless()
+        } else {
+            battery.setMonitoring(false)
+        }
+        animate(to: frame(open: open))
+    }
+
+    private func applyGeometry(animated: Bool) {
+        guard let geometry = NotchGeometry.resolve() else { return }
+        self.geometry = geometry
+        model.notchSize = geometry.notchRect.size
+        model.openSize = Self.openSize(for: geometry.notchRect.size)
+        let next = frame(open: model.isOpen)
+        if animated {
+            animate(to: next)
+        } else {
+            panel.setFrame(next, display: true, animate: false)
+        }
+    }
+
+    private func frame(open: Bool) -> NSRect {
+        let size = open ? model.openSize : model.notchSize
+        let anchor = geometry?.notchRect ?? panel.frame
+        var rect = NSRect(
+            x: anchor.midX - size.width / 2,
+            y: anchor.maxY - size.height,
+            width: size.width,
+            height: size.height
+        )
+        // Keep the closed frame exactly on the hardware notch. Only the wider open panel is nudged on-screen.
+        if open, let screen = geometry?.screen.frame {
+            if rect.maxX > screen.maxX - 4 {
+                rect.origin.x = screen.maxX - 4 - rect.width
+            }
+            if rect.minX < screen.minX + 4 {
+                rect.origin.x = screen.minX + 4
+            }
+        }
+        return rect
+    }
+
+    private func animate(to rect: NSRect) {
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = model.isOpen ? 0.42 : 0.32
+            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
+            panel.animator().setFrame(rect, display: true)
+        }
+    }
+
+    private static func openSize(for notch: CGSize) -> CGSize {
+        CGSize(width: max(660, notch.width + 96), height: notch.height + 148)
+    }
+
+    private var hoverRect: NSRect {
+        if model.isOpen {
+            return panel.frame.insetBy(dx: -16, dy: -20)
+        }
+        var rect = geometry?.notchRect ?? panel.frame
+        rect.origin.x -= 6
+        rect.size.width += 12
+        rect.origin.y -= 10
+        rect.size.height += 10
+        return rect
+    }
+}
