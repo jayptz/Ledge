@@ -209,10 +209,10 @@ private enum MacBatteryReader {
             guard string(info[kIOPSTypeKey]) == kIOPSInternalBatteryType else { continue }
             if bool(info[kIOPSIsPresentKey]) == false { continue }
             guard let current = integer(info[kIOPSCurrentCapacityKey]),
-                  let max = integer(info[kIOPSMaxCapacityKey]),
-                  max > 0 else { continue }
+                  let maxCapacity = integer(info[kIOPSMaxCapacityKey]),
+                  maxCapacity > 0 else { continue }
 
-            let percent = min(100, max(0, Int((Double(current) / Double(max) * 100).rounded())))
+            let percent = min(100, max(0, Int((Double(current) / Double(maxCapacity) * 100).rounded())))
             let charging = bool(info[kIOPSIsChargingKey]) ?? false
             let state = string(info[kIOPSPowerSourceStateKey])
             return MacBattery(
