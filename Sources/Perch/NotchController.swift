@@ -12,6 +12,7 @@ final class NotchController {
     let model = NotchModel()
     let battery = BatteryService()
     let stats = SystemStatsService()
+    let weather = WeatherService()
 
     private let panel: NotchPanel
     private var geometry: NotchGeometry?
@@ -33,7 +34,7 @@ final class NotchController {
         model.notchSize = notch.size
         model.openSize = Self.openSize(for: notch.size)
         panel = NotchPanel(contentRect: notch)
-        panel.install(rootView: NotchView(model: model, battery: battery, stats: stats))
+        panel.install(rootView: NotchView(model: model, battery: battery, stats: stats, weather: weather))
     }
 
     func start() {
@@ -126,6 +127,7 @@ final class NotchController {
         if open {
             battery.setMonitoring(true)
             stats.setMonitoring(true)
+            weather.setMonitoring(true)
         }
         model.isOpen = open
         panel.ignoresMouseEvents = !open
@@ -134,6 +136,7 @@ final class NotchController {
         } else {
             battery.setMonitoring(false)
             stats.setMonitoring(false)
+            weather.setMonitoring(false)
         }
         animate(to: frame(open: open))
     }
