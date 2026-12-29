@@ -13,8 +13,15 @@ let package = Package(
     targets: [
         .executableTarget(
             name: "Perch",
+            exclude: ["Info.plist"],
             linkerSettings: [
-                .linkedFramework("IOKit")
+                .linkedFramework("IOKit"),
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate",
+                    "-Xlinker", "__TEXT",
+                    "-Xlinker", "__info_plist",
+                    "-Xlinker", "Sources/Perch/Info.plist"
+                ])
             ]
         )
     ]

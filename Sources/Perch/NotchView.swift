@@ -5,6 +5,7 @@ struct NotchView: View {
     @ObservedObject var battery: BatteryService
     @ObservedObject var stats: SystemStatsService
     @ObservedObject var weather: WeatherService
+    @ObservedObject var music: MusicService
 
     var body: some View {
         notchShape
@@ -46,7 +47,7 @@ struct NotchView: View {
                 .frame(minWidth: 168, idealWidth: 196, maxWidth: 220)
             StatsCard(service: stats)
             WeatherCard(service: weather)
-            PlaceholderCard(title: "Music", symbol: "music.note")
+            MusicCard(service: music)
             DateCard()
                 .frame(width: 96)
         }
