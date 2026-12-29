@@ -230,9 +230,12 @@ final class NotchController {
     }
 
     private func animate(to rect: NSRect) {
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = model.isOpen ? 0.42 : 0.32
-            context.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
+            context.duration = reduceMotion ? 0.18 : (model.isOpen ? 0.42 : 0.32)
+            context.timingFunction = reduceMotion
+                ? CAMediaTimingFunction(name: .easeInEaseOut)
+                : CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
             panel.animator().setFrame(rect, display: true)
         }
     }
