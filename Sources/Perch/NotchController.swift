@@ -6,11 +6,19 @@ final class NotchModel: ObservableObject {
     @Published var isOpen = false
     @Published var notchSize = CGSize(width: 184, height: 32)
     @Published var openSize = CGSize(width: 660, height: 164)
+    @Published var collapsedEarWidth: CGFloat = 0
 }
 
 final class NotchController {
     let model = NotchModel()
     let battery = BatteryService()
+    let stats = SystemStatsService()
+    let weather = WeatherService()
+    let music = MusicService()
+    let lyrics = LyricsService()
+    let focus = FocusTimerService()
+    private var lyricsFollow: AnyCancellable?
+    private var focusWatch: AnyCancellable?
 
     private let panel: NotchPanel
     private var geometry: NotchGeometry?
@@ -32,7 +40,27 @@ final class NotchController {
         model.notchSize = notch.size
         model.openSize = Self.openSize(for: notch.size)
         panel = NotchPanel(contentRect: notch)
-        panel.install(rootView: NotchView(model: model, battery: battery))
+        panel.install(rootView: NotchView(
+            model: model,
+            battery: battery,
+            stats: stats,
+            weather: weather,
+            music: music,
+            lyrics: lyrics,
+            focus: focus
+        ))
+        lyricsFollow = music.$nowPlaying
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] track in
+                self?.lyrics.follow(track)
+            }
+        focusWatch = focus.$isRunning
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                DispatchQueue.main.async {
+                    self?.refreshCollapsedChrome()
+                }
+            }
     }
 
     func start() {
@@ -124,13 +152,23 @@ final class NotchController {
         guard model.isOpen != open else { return }
         if open {
             battery.setMonitoring(true)
+            stats.setMonitoring(true)
+            weather.setMonitoring(true)
+            lyrics.setMonitoring(true)
+            music.setMonitoring(true)
+            lyrics.follow(music.nowPlaying)
         }
         model.isOpen = open
         panel.ignoresMouseEvents = !open
+        refreshCollapsedChrome()
         if open {
             panel.orderFrontRegardless()
         } else {
             battery.setMonitoring(false)
+            stats.setMonitoring(false)
+            weather.setMonitoring(false)
+            music.setMonitoring(false)
+            lyrics.setMonitoring(false)
         }
         animate(to: frame(open: open))
     }
@@ -148,17 +186,39 @@ final class NotchController {
         }
     }
 
+    private func refreshCollapsedChrome() {
+        let ear: CGFloat = (!model.isOpen && focus.showsCollapsedCountdown) ? NotchLayout.timerEarWidth : 0
+        if model.collapsedEarWidth != ear {
+            model.collapsedEarWidth = ear
+        }
+        guard !model.isOpen else { return }
+        let next = frame(open: false)
+        if panel.frame != next {
+            animate(to: next)
+        }
+    }
+
     private func frame(open: Bool) -> NSRect {
-        let size = open ? model.openSize : model.notchSize
         let anchor = geometry?.notchRect ?? panel.frame
+        if !open {
+            let ear = model.collapsedEarWidth
+            return NSRect(
+                x: anchor.minX,
+                y: anchor.maxY - anchor.height,
+                width: anchor.width + ear,
+                height: anchor.height
+            )
+        }
+
+        let size = model.openSize
         var rect = NSRect(
             x: anchor.midX - size.width / 2,
             y: anchor.maxY - size.height,
             width: size.width,
             height: size.height
         )
-        // Keep the closed frame exactly on the hardware notch. Only the wider open panel is nudged on-screen.
-        if open, let screen = geometry?.screen.frame {
+        // Keep the closed frame on the hardware notch. Only the wider open panel is nudged on-screen.
+        if let screen = geometry?.screen.frame {
             if rect.maxX > screen.maxX - 4 {
                 rect.origin.x = screen.maxX - 4 - rect.width
             }
@@ -178,7 +238,7 @@ final class NotchController {
     }
 
     private static func openSize(for notch: CGSize) -> CGSize {
-        CGSize(width: max(660, notch.width + 96), height: notch.height + 148)
+        NotchLayout.openSize(for: notch)
     }
 
     private var hoverRect: NSRect {
@@ -187,7 +247,7 @@ final class NotchController {
         }
         var rect = geometry?.notchRect ?? panel.frame
         rect.origin.x -= 6
-        rect.size.width += 12
+        rect.size.width += 12 + model.collapsedEarWidth
         rect.origin.y -= 10
         rect.size.height += 10
         return rect

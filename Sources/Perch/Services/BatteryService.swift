@@ -315,6 +315,7 @@ private enum AirPodsProbe {
                 right: percent(from: device.info["device_batteryLevelRight"]),
                 caseLevel: percent(from: device.info["device_batteryLevelCase"]),
                 single: percent(from: device.info["device_batteryLevel"])
+                    ?? percent(from: device.info["device_batteryLevelMain"])
             )
             if battery.hasAnyLevel {
                 return AirPodsProbeResult(succeeded: true, airPods: battery)

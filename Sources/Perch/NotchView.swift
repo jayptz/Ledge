@@ -3,6 +3,11 @@ import SwiftUI
 struct NotchView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var battery: BatteryService
+    @ObservedObject var stats: SystemStatsService
+    @ObservedObject var weather: WeatherService
+    @ObservedObject var music: MusicService
+    @ObservedObject var lyrics: LyricsService
+    @ObservedObject var focus: FocusTimerService
 
     var body: some View {
         notchShape
@@ -17,9 +22,23 @@ struct NotchView: View {
                         value: model.isOpen
                     )
             }
+            .overlay(alignment: .trailing) {
+                collapsedCountdown
+            }
             .clipShape(notchShape)
             .animation(.spring(response: 0.4, dampingFraction: 0.78), value: model.isOpen)
             .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var collapsedCountdown: some View {
+        if !model.isOpen, model.collapsedEarWidth > 0 {
+            Text(focus.countdownText)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(width: model.collapsedEarWidth, height: model.notchSize.height)
+        }
     }
 
     private var notchShape: UnevenRoundedRectangle {
@@ -39,18 +58,21 @@ struct NotchView: View {
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
     /// The top inset is the physical notch: those pixels are not on the display.
     private var widgets: some View {
-        HStack(alignment: .top, spacing: 8) {
-            BatteryCard(service: battery)
-                .frame(minWidth: 168, idealWidth: 196, maxWidth: 220)
-            PlaceholderCard(title: "Memory", symbol: "memorychip")
-            PlaceholderCard(title: "Weather", symbol: "cloud.sun")
-            PlaceholderCard(title: "Music", symbol: "music.note")
-            DateCard()
-                .frame(width: 96)
+        VStack(spacing: NotchLayout.spacing) {
+            MusicCard(service: music, lyrics: lyrics)
+                .frame(height: NotchLayout.musicHeight)
+            HStack(alignment: .top, spacing: NotchLayout.spacing) {
+                BatteryCard(service: battery)
+                StatsCard(service: stats)
+                WeatherCard(service: weather)
+                FocusTimerCard(service: focus)
+                DateCard()
+            }
+            .frame(height: NotchLayout.tileHeight)
         }
-        .padding(.top, 8)
-        .padding(.horizontal, 12)
-        .padding(.bottom, 12)
+        .padding(.top, NotchLayout.inset)
+        .padding(.horizontal, NotchLayout.inset)
+        .padding(.bottom, NotchLayout.inset)
         .frame(
             width: model.openSize.width,
             height: max(0, model.openSize.height - model.notchSize.height),
@@ -93,20 +115,6 @@ struct DateCard: View {
                         .foregroundStyle(.white.opacity(0.72))
                 }
             }
-        }
-    }
-}
-
-struct PlaceholderCard: View {
-    var title: String
-    var symbol: String
-
-    var body: some View {
-        WidgetChrome(title: title) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.white.opacity(0.28))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 }
