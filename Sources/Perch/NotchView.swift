@@ -58,19 +58,21 @@ struct NotchView: View {
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
     /// The top inset is the physical notch: those pixels are not on the display.
     private var widgets: some View {
-        HStack(alignment: .top, spacing: 8) {
-            BatteryCard(service: battery)
-                .frame(minWidth: 168, idealWidth: 196, maxWidth: 220)
-            StatsCard(service: stats)
-            WeatherCard(service: weather)
+        VStack(spacing: NotchLayout.spacing) {
             MusicCard(service: music, lyrics: lyrics)
-            FocusTimerCard(service: focus)
-            DateCard()
-                .frame(width: 96)
+                .frame(height: NotchLayout.musicHeight)
+            HStack(alignment: .top, spacing: NotchLayout.spacing) {
+                BatteryCard(service: battery)
+                StatsCard(service: stats)
+                WeatherCard(service: weather)
+                FocusTimerCard(service: focus)
+                DateCard()
+            }
+            .frame(height: NotchLayout.tileHeight)
         }
-        .padding(.top, 8)
-        .padding(.horizontal, 12)
-        .padding(.bottom, 12)
+        .padding(.top, NotchLayout.inset)
+        .padding(.horizontal, NotchLayout.inset)
+        .padding(.bottom, NotchLayout.inset)
         .frame(
             width: model.openSize.width,
             height: max(0, model.openSize.height - model.notchSize.height),
@@ -113,20 +115,6 @@ struct DateCard: View {
                         .foregroundStyle(.white.opacity(0.72))
                 }
             }
-        }
-    }
-}
-
-struct PlaceholderCard: View {
-    var title: String
-    var symbol: String
-
-    var body: some View {
-        WidgetChrome(title: title) {
-            Image(systemName: symbol)
-                .font(.system(size: 18, weight: .medium))
-                .foregroundStyle(.white.opacity(0.28))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
     }
 }

@@ -187,7 +187,7 @@ final class NotchController {
     }
 
     private func refreshCollapsedChrome() {
-        let ear: CGFloat = (!model.isOpen && focus.showsCollapsedCountdown) ? 54 : 0
+        let ear: CGFloat = (!model.isOpen && focus.showsCollapsedCountdown) ? NotchLayout.timerEarWidth : 0
         if model.collapsedEarWidth != ear {
             model.collapsedEarWidth = ear
         }
@@ -238,7 +238,7 @@ final class NotchController {
     }
 
     private static func openSize(for notch: CGSize) -> CGSize {
-        CGSize(width: max(660, notch.width + 96), height: notch.height + 148)
+        NotchLayout.openSize(for: notch)
     }
 
     private var hoverRect: NSRect {

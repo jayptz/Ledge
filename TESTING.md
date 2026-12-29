@@ -1,0 +1,75 @@
+# Testing Perch
+
+Build on your Mac from the repo root:
+
+```
+swift run
+```
+
+Quit from the bird in the menu bar, or Ctrl+C in the terminal.
+
+## Phase 1: widgets
+
+Idle
+
+- [ ] The notch looks normal. Nothing sits around it.
+- [ ] Hover the notch for a moment. The panel opens below the physical notch.
+- [ ] Move the mouse away. The panel closes.
+
+Battery
+
+- [ ] The Battery tile shows Mac percent and charging or time-left text.
+- [ ] Plug in and unplug. The status updates while the panel is open.
+- [ ] Connect AirPods. Left / right / case (or a single Main percent) appear after a few seconds.
+- [ ] Disconnect AirPods. That row disappears. If none are connected, it stays hidden.
+
+System stats
+
+- [ ] Memory shows used / total GB and a small bar.
+- [ ] CPU percent sits under the bar and changes within a couple of seconds.
+- [ ] Disk shows free GB.
+
+Weather
+
+- [ ] The weather tile shows Waterloo, a rounded temperature, and an SF Symbol.
+- [ ] To use another city, change `weatherLatitude` and `weatherLongitude` in `Sources/Perch/Config.swift`.
+
+Music
+
+- [ ] With Spotify and Music quit, the wide card says Not playing.
+- [ ] Open Spotify without playing. Perch should not launch it. Start a track. Title, artist, and artwork appear.
+- [ ] Play / pause, next, and previous work from the card.
+- [ ] Repeat with Apple Music. The first control attempt should ask for Automation permission. Allow Perch (or Terminal, if macOS attributes the prompt to the launcher).
+- [ ] If both apps are open, the one that is playing wins.
+
+Lyrics
+
+- [ ] Play a song that LRCLIB knows. The current line appears, with the next line dimmed.
+- [ ] The current line advances with the song.
+- [ ] Play a track with no lyrics. The lyrics lines stay hidden.
+
+Focus timer
+
+- [ ] Start the timer. Pause and reset work.
+- [ ] Close the panel while it is running. The countdown keeps going.
+- [ ] With `showFocusCountdownInNotch` true, a tiny countdown sits in the notch's right ear while collapsed.
+- [ ] Let a short session finish, or temporarily set `focusWorkMinutes` to 1. You should hear Glass and, if notifications are allowed, see a banner.
+- [ ] Reset durations in `Config.swift` after testing.
+
+Layout
+
+- [ ] Music and lyrics are the wide top card.
+- [ ] Battery, Memory, Weather, Focus, and Date sit in the row underneath.
+- [ ] Nothing is drawn in the physical notch band.
+
+## Phase 2: file shelf
+
+Not in this build yet.
+
+## Phase 3: cosmetics
+
+Not in this build yet.
+
+## Phase 4: extras
+
+Not in this build yet.

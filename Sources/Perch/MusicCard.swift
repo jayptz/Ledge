@@ -9,30 +9,30 @@ struct MusicCard: View {
         WidgetChrome(title: "Music") {
             if let track = service.nowPlaying {
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack(alignment: .center, spacing: 8) {
+                    HStack(alignment: .center, spacing: 10) {
                         artwork(track.artwork)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(track.title)
-                                .font(.system(size: 12, weight: .semibold))
+                                .font(.system(size: 13, weight: .semibold))
                                 .foregroundStyle(.white)
                                 .lineLimit(1)
                             Text(track.artist)
                                 .font(.system(size: 11, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.62))
                                 .lineLimit(1)
-                            controls(isPlaying: track.isPlaying)
                         }
-                        Spacer(minLength: 0)
+                        Spacer(minLength: 8)
+                        controls(isPlaying: track.isPlaying)
                     }
                     if let display = lyrics.display(at: track.position) {
                         VStack(alignment: .leading, spacing: 1) {
                             Text(display.current)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.9))
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.92))
                                 .lineLimit(1)
                             if let next = display.next, !next.isEmpty {
                                 Text(next)
-                                    .font(.system(size: 10, weight: .medium))
+                                    .font(.system(size: 11, weight: .medium))
                                     .foregroundStyle(.white.opacity(0.38))
                                     .lineLimit(1)
                             }
@@ -66,7 +66,7 @@ struct MusicCard: View {
     }
 
     private func controls(isPlaying: Bool) -> some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Button(action: service.previousTrack) {
                 Image(systemName: "backward.fill")
             }
@@ -78,8 +78,7 @@ struct MusicCard: View {
             }
         }
         .buttonStyle(.plain)
-        .font(.system(size: 11, weight: .semibold))
+        .font(.system(size: 12, weight: .semibold))
         .foregroundStyle(.white.opacity(0.9))
-        .padding(.top, 2)
     }
 }
