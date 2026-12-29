@@ -3,6 +3,7 @@ import SwiftUI
 struct NotchView: View {
     @ObservedObject var model: NotchModel
     @ObservedObject var battery: BatteryService
+    @ObservedObject var stats: SystemStatsService
 
     var body: some View {
         notchShape
@@ -42,7 +43,7 @@ struct NotchView: View {
         HStack(alignment: .top, spacing: 8) {
             BatteryCard(service: battery)
                 .frame(minWidth: 168, idealWidth: 196, maxWidth: 220)
-            PlaceholderCard(title: "Memory", symbol: "memorychip")
+            StatsCard(service: stats)
             PlaceholderCard(title: "Weather", symbol: "cloud.sun")
             PlaceholderCard(title: "Music", symbol: "music.note")
             DateCard()

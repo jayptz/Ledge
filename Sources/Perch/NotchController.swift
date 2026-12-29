@@ -11,6 +11,7 @@ final class NotchModel: ObservableObject {
 final class NotchController {
     let model = NotchModel()
     let battery = BatteryService()
+    let stats = SystemStatsService()
 
     private let panel: NotchPanel
     private var geometry: NotchGeometry?
@@ -32,7 +33,7 @@ final class NotchController {
         model.notchSize = notch.size
         model.openSize = Self.openSize(for: notch.size)
         panel = NotchPanel(contentRect: notch)
-        panel.install(rootView: NotchView(model: model, battery: battery))
+        panel.install(rootView: NotchView(model: model, battery: battery, stats: stats))
     }
 
     func start() {
@@ -124,6 +125,7 @@ final class NotchController {
         guard model.isOpen != open else { return }
         if open {
             battery.setMonitoring(true)
+            stats.setMonitoring(true)
         }
         model.isOpen = open
         panel.ignoresMouseEvents = !open
@@ -131,6 +133,7 @@ final class NotchController {
             panel.orderFrontRegardless()
         } else {
             battery.setMonitoring(false)
+            stats.setMonitoring(false)
         }
         animate(to: frame(open: open))
     }
