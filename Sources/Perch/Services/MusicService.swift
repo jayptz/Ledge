@@ -90,9 +90,9 @@ final class MusicService: ObservableObject {
         dispatchPrecondition(condition: .onQueue(.main))
         guard let app = nowPlaying?.app ?? lastApp, isRunning(app) else { return }
         let source = "tell application \"\(app.scriptName)\" to \(command)"
-        scriptQueue.async {
+        scriptQueue.async { [weak self] in
             _ = AppleScriptRunner.run(source)
-            DispatchQueue.main.async { [weak self] in
+            DispatchQueue.main.async {
                 self?.refresh()
             }
         }
@@ -127,7 +127,7 @@ final class MusicService: ObservableObject {
         }
 
         lastApp = chosen.app
-        var next = NowPlaying(
+        let next = NowPlaying(
             app: chosen.app,
             title: chosen.title,
             artist: chosen.artist,
@@ -164,7 +164,7 @@ final class MusicService: ObservableObject {
         if track.app == .spotify, let artworkURL {
             Task.detached(priority: .utility) { [weak self] in
                 let image = await ArtworkLoader.image(from: artworkURL)
-                await MainActor.run {
+                await MainActor.run { [weak self] in
                     self?.applyArtwork(image, for: track.trackKey)
                 }
             }

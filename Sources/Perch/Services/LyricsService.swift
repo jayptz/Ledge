@@ -53,7 +53,7 @@ final class LyricsService: ObservableObject {
                 album: track.album,
                 duration: track.duration
             )
-            await MainActor.run {
+            await MainActor.run { [weak self] in
                 guard let self, self.isMonitoring, self.currentKey == key, !Task.isCancelled else { return }
                 self.cache[key] = fetched
                 self.apply(fetched)
