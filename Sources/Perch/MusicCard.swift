@@ -3,24 +3,41 @@ import SwiftUI
 
 struct MusicCard: View {
     @ObservedObject var service: MusicService
+    @ObservedObject var lyrics: LyricsService
 
     var body: some View {
         WidgetChrome(title: "Music") {
             if let track = service.nowPlaying {
-                HStack(alignment: .center, spacing: 8) {
-                    artwork(track.artwork)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(track.title)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(.white)
-                            .lineLimit(1)
-                        Text(track.artist)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundStyle(.white.opacity(0.62))
-                            .lineLimit(1)
-                        controls(isPlaying: track.isPlaying)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack(alignment: .center, spacing: 8) {
+                        artwork(track.artwork)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(track.title)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .lineLimit(1)
+                            Text(track.artist)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.62))
+                                .lineLimit(1)
+                            controls(isPlaying: track.isPlaying)
+                        }
+                        Spacer(minLength: 0)
                     }
-                    Spacer(minLength: 0)
+                    if let display = lyrics.display(at: track.position) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(display.current)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .lineLimit(1)
+                            if let next = display.next, !next.isEmpty {
+                                Text(next)
+                                    .font(.system(size: 10, weight: .medium))
+                                    .foregroundStyle(.white.opacity(0.38))
+                                    .lineLimit(1)
+                            }
+                        }
+                    }
                 }
             } else {
                 Text("Not playing")

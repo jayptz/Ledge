@@ -14,6 +14,8 @@ final class NotchController {
     let stats = SystemStatsService()
     let weather = WeatherService()
     let music = MusicService()
+    let lyrics = LyricsService()
+    private var lyricsFollow: AnyCancellable?
 
     private let panel: NotchPanel
     private var geometry: NotchGeometry?
@@ -35,7 +37,12 @@ final class NotchController {
         model.notchSize = notch.size
         model.openSize = Self.openSize(for: notch.size)
         panel = NotchPanel(contentRect: notch)
-        panel.install(rootView: NotchView(model: model, battery: battery, stats: stats, weather: weather, music: music))
+        panel.install(rootView: NotchView(model: model, battery: battery, stats: stats, weather: weather, music: music, lyrics: lyrics))
+        lyricsFollow = music.$nowPlaying
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] track in
+                self?.lyrics.follow(track)
+            }
     }
 
     func start() {
@@ -129,7 +136,9 @@ final class NotchController {
             battery.setMonitoring(true)
             stats.setMonitoring(true)
             weather.setMonitoring(true)
+            lyrics.setMonitoring(true)
             music.setMonitoring(true)
+            lyrics.follow(music.nowPlaying)
         }
         model.isOpen = open
         panel.ignoresMouseEvents = !open
@@ -140,6 +149,7 @@ final class NotchController {
             stats.setMonitoring(false)
             weather.setMonitoring(false)
             music.setMonitoring(false)
+            lyrics.setMonitoring(false)
         }
         animate(to: frame(open: open))
     }
