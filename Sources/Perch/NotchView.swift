@@ -7,6 +7,7 @@ struct NotchView: View {
     @ObservedObject var weather: WeatherService
     @ObservedObject var music: MusicService
     @ObservedObject var lyrics: LyricsService
+    @ObservedObject var focus: FocusTimerService
 
     var body: some View {
         notchShape
@@ -21,9 +22,23 @@ struct NotchView: View {
                         value: model.isOpen
                     )
             }
+            .overlay(alignment: .trailing) {
+                collapsedCountdown
+            }
             .clipShape(notchShape)
             .animation(.spring(response: 0.4, dampingFraction: 0.78), value: model.isOpen)
             .preferredColorScheme(.dark)
+    }
+
+    @ViewBuilder
+    private var collapsedCountdown: some View {
+        if !model.isOpen, model.collapsedEarWidth > 0 {
+            Text(focus.countdownText)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(.white.opacity(0.92))
+                .frame(width: model.collapsedEarWidth, height: model.notchSize.height)
+        }
     }
 
     private var notchShape: UnevenRoundedRectangle {
@@ -49,6 +64,7 @@ struct NotchView: View {
             StatsCard(service: stats)
             WeatherCard(service: weather)
             MusicCard(service: music, lyrics: lyrics)
+            FocusTimerCard(service: focus)
             DateCard()
                 .frame(width: 96)
         }
