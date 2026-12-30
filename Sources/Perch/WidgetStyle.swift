@@ -275,7 +275,7 @@ struct PerchInnerClip: ViewModifier {
         if #available(macOS 26.0, *) {
             content.clipShape(
                 ConcentricRectangle(
-                    corners: .concentric(minimum: NotchLayout.innerRadius),
+                    corners: .concentric(minimum: .fixed(NotchLayout.innerRadius)),
                     isUniform: true
                 )
             )
