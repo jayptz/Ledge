@@ -13,7 +13,11 @@ struct NotchGeometry {
                 ?? screens.first else {
             return nil
         }
-        let rect = screen.hardwareNotchRect ?? screen.fallbackNotchRect
+        var rect = screen.hardwareNotchRect ?? screen.fallbackNotchRect
+        // Keep the idle window inside the menu bar. A taller rect hangs a black box into the windows below.
+        let menuHeight = screen.menuBarHeight
+        rect.size.height = menuHeight
+        rect.origin.y = screen.frame.maxY - menuHeight
         guard rect.width > 1, rect.height > 1 else { return nil }
         return NotchGeometry(screen: screen, notchRect: rect)
     }
@@ -35,6 +39,14 @@ private extension NSScreen {
         if frame.intersects(rect) { return rect }
         let shifted = rect.offsetBy(dx: frame.minX, dy: frame.minY)
         return frame.intersects(shifted) ? shifted : nil
+    }
+
+    /// Menu bar band at the top of this display. The idle panel must stay inside it.
+    var menuBarHeight: CGFloat {
+        let visible = frame.maxY - visibleFrame.maxY
+        let safe = safeAreaInsets.top
+        let height = max(visible, safe)
+        return height > 1 ? height : 32
     }
 
     /// Centered stand-in so the panel can be tried on displays that have no notch.

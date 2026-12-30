@@ -13,7 +13,6 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
-            notchBackdrop
             widgets
                 .padding(.top, model.notchSize.height)
                 .opacity(model.isOpen ? 1 : 0)
@@ -27,20 +26,8 @@ struct NotchView: View {
         .overlay(alignment: .trailing) {
             collapsedCountdown
         }
-        .clipShape(CollapsedNotchClip(isOpen: model.isOpen, bottomRadius: bottomRadius))
         .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: model.isOpen)
         .preferredColorScheme(.dark)
-    }
-
-    /// Collapsed, the curved black drop merges with the hardware notch.
-    /// Open, the window stays clear so the menu bar and desktop show through above the tiles.
-    @ViewBuilder
-    private var notchBackdrop: some View {
-        if !model.isOpen {
-            notchShape
-                .fill(Color.black)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
     }
 
     @ViewBuilder
@@ -51,22 +38,9 @@ struct NotchView: View {
                 .perchNumeric()
                 .foregroundStyle(.primary)
                 .frame(width: model.collapsedEarWidth, height: model.notchSize.height)
+                .background(Color.black)
                 .accessibilityLabel("Focus timer \(focus.countdownText)")
         }
-    }
-
-    private var notchShape: UnevenRoundedRectangle {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: bottomRadius,
-            bottomTrailingRadius: bottomRadius,
-            topTrailingRadius: 0,
-            style: .continuous
-        )
-    }
-
-    private var bottomRadius: CGFloat {
-        model.isOpen ? 18 : min(10, model.notchSize.height / 2)
     }
 
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
@@ -94,25 +68,6 @@ struct NotchView: View {
             height: max(0, model.openSize.height - model.notchSize.height),
             alignment: .top
         )
-    }
-}
-
-/// Collapsed, clip to the curved notch drop. Open, leave the window rectangular and clear.
-private struct CollapsedNotchClip: Shape {
-    var isOpen: Bool
-    var bottomRadius: CGFloat
-
-    func path(in rect: CGRect) -> Path {
-        if isOpen {
-            return Path(rect)
-        }
-        return UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: bottomRadius,
-            bottomTrailingRadius: bottomRadius,
-            topTrailingRadius: 0,
-            style: .continuous
-        ).path(in: rect)
     }
 }
 

@@ -200,11 +200,12 @@ final class NotchController {
 
     private func frame(open: Bool) -> NSRect {
         let anchor = geometry?.notchRect ?? panel.frame
+        let top = geometry?.screen.frame.maxY ?? anchor.maxY
         if !open {
             let ear = model.collapsedEarWidth
             return NSRect(
                 x: anchor.minX,
-                y: anchor.maxY - anchor.height,
+                y: top - anchor.height,
                 width: anchor.width + ear,
                 height: anchor.height
             )
@@ -213,7 +214,7 @@ final class NotchController {
         let size = model.openSize
         var rect = NSRect(
             x: anchor.midX - size.width / 2,
-            y: anchor.maxY - size.height,
+            y: top - size.height,
             width: size.width,
             height: size.height
         )
@@ -231,12 +232,16 @@ final class NotchController {
 
     private func animate(to rect: NSRect) {
         let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        let open = model.isOpen
         NSAnimationContext.runAnimationGroup { context in
-            context.duration = reduceMotion ? 0.18 : (model.isOpen ? 0.42 : 0.32)
+            context.duration = reduceMotion ? 0.18 : (open ? 0.42 : 0.32)
             context.timingFunction = reduceMotion
                 ? CAMediaTimingFunction(name: .easeInEaseOut)
                 : CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
             panel.animator().setFrame(rect, display: true)
+        } completionHandler: { [weak self] in
+            guard let self, self.model.isOpen == open else { return }
+            self.panel.setFrame(rect, display: true)
         }
     }
 
