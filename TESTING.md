@@ -26,13 +26,12 @@ Battery
 
 System stats
 
-- [ ] Memory shows used / total GB and a linear gauge.
-- [ ] CPU shows a circular gauge and a percent that changes within a couple of seconds.
-- [ ] Disk shows free GB.
+- [ ] Memory shows used / total GB, a thin bar, and disk free GB.
+- [ ] CPU is its own tile, with a percent, a thin bar, and the core count. The percent changes within a couple of seconds.
 
 Weather
 
-- [ ] The weather tile shows Waterloo, a rounded temperature, and an SF Symbol.
+- [ ] The weather tile shows a rounded temperature, an SF Symbol, and the day's high and low.
 - [ ] To use another city, change `weatherLatitude` and `weatherLongitude` in `Sources/Perch/Config.swift`.
 
 Music
@@ -61,12 +60,11 @@ Focus timer
 Layout
 
 - [ ] Music and lyrics are the wide top card.
-- [ ] Battery, Memory, Weather, Focus, and Date sit in the row underneath.
-- [ ] Nothing is drawn in the physical notch band.
-- [ ] The top of the open panel is transparent. There is no black bar across the menu bar.
-- [ ] Every tile is fully visible. Gauges, buttons, and the date are not cut off at the bottom.
-- [ ] Open the panel over a window or wallpaper. Each tile should blur and tint what is behind it, not sit as a flat dark card.
-- [ ] The gaps between tiles are clear, so the desktop shows through around the glass.
+- [ ] Battery, Memory, and CPU sit in the first row. Weather, Focus, and Date sit in the second.
+- [ ] Each small tile shows a label, a large value, and one detail line. Nothing is clipped.
+- [ ] The open panel sits on a solid black base that merges with the notch.
+- [ ] Every tile is fully visible. Buttons and the date are not cut off at the bottom.
+- [ ] Text from the window behind does not show through the tiles.
 - [ ] Changing numbers (battery, CPU, temperature, timer, song time) roll instead of jumping.
 - [ ] System Settings → Accessibility → Display → Reduce Motion: panel and tiles fade instead of springing.
 - [ ] System Settings → Accessibility → Display → Reduce Transparency: tiles become solid dark instead of glass.

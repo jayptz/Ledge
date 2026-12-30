@@ -5,6 +5,19 @@ struct WeatherSnapshot: Equatable, Sendable {
     var temperatureC: Int
     var weatherCode: Int
     var isDay: Bool
+    var highC: Int?
+    var lowC: Int?
+    var feelsLikeC: Int?
+
+    var detailText: String {
+        if let highC, let lowC {
+            return "H \(highC)°  L \(lowC)°"
+        }
+        if let feelsLikeC {
+            return "Feels \(feelsLikeC)°"
+        }
+        return conditionText
+    }
 
     var symbolName: String {
         WeatherSymbol.name(for: weatherCode, isDay: isDay)
@@ -71,7 +84,10 @@ private enum WeatherClient {
         components?.queryItems = [
             URLQueryItem(name: "latitude", value: String(Config.weatherLatitude)),
             URLQueryItem(name: "longitude", value: String(Config.weatherLongitude)),
-            URLQueryItem(name: "current", value: "temperature_2m,weather_code,is_day")
+            URLQueryItem(name: "current", value: "temperature_2m,apparent_temperature,weather_code,is_day"),
+            URLQueryItem(name: "daily", value: "temperature_2m_max,temperature_2m_min"),
+            URLQueryItem(name: "forecast_days", value: "1"),
+            URLQueryItem(name: "timezone", value: "auto")
         ]
         guard let url = components?.url else {
             return .failure(URLError(.badURL))
@@ -89,22 +105,37 @@ private enum WeatherClient {
                 WeatherSnapshot(
                     temperatureC: normalized,
                     weatherCode: decoded.current.weather_code,
-                    isDay: decoded.current.is_day == 1
+                    isDay: decoded.current.is_day == 1,
+                    highC: decoded.daily?.temperature_2m_max.first.map(Self.rounded),
+                    lowC: decoded.daily?.temperature_2m_min.first.map(Self.rounded),
+                    feelsLikeC: decoded.current.apparent_temperature.map(Self.rounded)
                 )
             )
         } catch {
             return .failure(error)
         }
     }
+
+    private static func rounded(_ value: Double) -> Int {
+        let rounded = value.rounded()
+        return rounded == 0 ? 0 : Int(rounded)
+    }
 }
 
 private struct OpenMeteoResponse: Decodable {
     var current: Current
+    var daily: Daily?
 
     struct Current: Decodable {
         var temperature_2m: Double
+        var apparent_temperature: Double?
         var weather_code: Int
         var is_day: Int
+    }
+
+    struct Daily: Decodable {
+        var temperature_2m_max: [Double]
+        var temperature_2m_min: [Double]
     }
 }
 

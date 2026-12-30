@@ -1,75 +1,70 @@
 import SwiftUI
 
-struct StatsCard: View {
+struct MemoryCard: View {
     @ObservedObject var service: SystemStatsService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        WidgetChrome(title: "Memory", accessibilityLabel: accessibilityText) {
-            if let stats = service.stats {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("\(format(stats.memoryUsedGB)) / \(format(stats.memoryTotalGB)) GB")
-                        .font(.system(.headline, design: .rounded))
-                        .perchNumeric()
-                        .foregroundStyle(.primary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-
-                    Gauge(value: stats.memoryFraction) {
-                        Text("Memory")
-                    }
-                    .gaugeStyle(.accessoryLinear)
-                    .tint(.accentColor)
-                    .labelsHidden()
-
-                    HStack(spacing: 8) {
-                        Gauge(value: stats.cpuPercent, in: 0...100) {
-                            Text("CPU")
-                        } currentValueLabel: {
-                            Text("\(Int(stats.cpuPercent.rounded()))")
-                                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                                .perchNumeric()
-                        }
-                        .gaugeStyle(.accessoryCircular)
-                        .tint(.accentColor)
-                        .labelsHidden()
-                        .frame(width: 36, height: 36)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("CPU")
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                                .textCase(.uppercase)
-                            Text("\(Int(stats.cpuPercent.rounded()))%")
-                                .font(.system(.headline, design: .rounded))
-                                .perchNumeric()
-                                .foregroundStyle(.primary)
-                        }
-                    }
-
-                    Text("Disk \(format(stats.diskFreeGB)) GB free")
-                        .font(.caption)
-                        .perchNumeric()
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.75)
-                }
-                .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: stats.cpuPercent)
-                .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: stats.memoryFraction)
-            } else {
-                Text("Reading…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        SmallTile(label: "Memory", accessibilityLabel: accessibilityText) {
+            VStack(alignment: .leading, spacing: 6) {
+                TileValue(text: memoryText)
+                CapsuleBar(fraction: service.stats?.memoryFraction ?? 0)
             }
+            .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: service.stats?.memoryFraction)
+        } detail: {
+            Text(diskText)
+                .perchNumeric()
         }
+    }
+
+    private var memoryText: String {
+        guard let stats = service.stats else { return "—" }
+        return "\(format(stats.memoryUsedGB)) / \(format(stats.memoryTotalGB)) GB"
+    }
+
+    private var diskText: String {
+        guard let stats = service.stats else { return "Reading…" }
+        return "Disk \(format(stats.diskFreeGB)) GB free"
     }
 
     private var accessibilityText: String {
         guard let stats = service.stats else { return "Memory, reading" }
-        return "Memory \(format(stats.memoryUsedGB)) of \(format(stats.memoryTotalGB)) gigabytes, CPU \(Int(stats.cpuPercent.rounded())) percent, disk \(format(stats.diskFreeGB)) gigabytes free"
+        return "Memory \(format(stats.memoryUsedGB)) of \(format(stats.memoryTotalGB)) gigabytes, disk \(format(stats.diskFreeGB)) gigabytes free"
     }
 
     private func format(_ value: Double) -> String {
         String(format: "%.1f", value)
+    }
+}
+
+struct CPUCard: View {
+    @ObservedObject var service: SystemStatsService
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        SmallTile(label: "CPU", accessibilityLabel: accessibilityText) {
+            VStack(alignment: .leading, spacing: 6) {
+                TileValue(text: cpuText)
+                CapsuleBar(fraction: (service.stats?.cpuPercent ?? 0) / 100)
+            }
+            .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: service.stats?.cpuPercent)
+        } detail: {
+            Text(coreText)
+        }
+    }
+
+    private var cpuText: String {
+        guard let stats = service.stats else { return "—" }
+        return "\(Int(stats.cpuPercent.rounded()))%"
+    }
+
+    private var coreText: String {
+        let cores = ProcessInfo.processInfo.processorCount
+        return cores == 1 ? "1 core" : "\(cores) cores"
+    }
+
+    private var accessibilityText: String {
+        guard let stats = service.stats else { return "CPU, reading" }
+        return "CPU \(Int(stats.cpuPercent.rounded())) percent, \(coreText)"
     }
 }

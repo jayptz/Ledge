@@ -5,60 +5,28 @@ struct BatteryCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        WidgetChrome(title: "Battery", accessibilityLabel: accessibilityText) {
-            VStack(alignment: .leading, spacing: 8) {
-                if let mac = service.mac {
-                    HStack(alignment: .center, spacing: 8) {
-                        Gauge(value: Double(mac.percent), in: 0...100) {
-                            Text("Battery")
-                        } currentValueLabel: {
-                            Text("\(mac.percent)")
-                                .font(.system(.caption2, design: .rounded).weight(.semibold))
-                                .perchNumeric()
-                        }
-                        .gaugeStyle(.accessoryCircular)
-                        .tint(mac.tint)
-                        .labelsHidden()
-                        .frame(width: 44, height: 44)
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(spacing: 4) {
-                                Image(
-                                    systemName: mac.isCharging ? "battery.100percent.bolt" : "battery.100percent",
-                                    variableValue: Double(mac.percent) / 100
-                                )
-                                .symbolRenderingMode(.hierarchical)
-                                .foregroundStyle(mac.tint)
-                                .symbolEffect(.pulse, options: .repeating, isActive: mac.isCharging && !reduceMotion)
-                                Text("\(mac.percent)%")
-                                    .font(.system(.title2, design: .rounded).weight(.semibold))
-                                    .perchNumeric()
-                                    .foregroundStyle(.primary)
-                            }
-                            Text(mac.statusText)
-                                .font(.caption)
-                                .perchNumeric()
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.75)
-                        }
-                    }
-                    .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: mac.percent)
-                } else {
-                    HStack(spacing: 6) {
-                        Image(systemName: "powerplug.fill")
-                            .symbolRenderingMode(.hierarchical)
-                        Text("No Battery")
-                    }
-                    .font(.headline)
-                    .foregroundStyle(.secondary)
+        SmallTile(label: "Battery", accessibilityLabel: accessibilityText) {
+            if let mac = service.mac {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    TileValue(text: "\(mac.percent)%")
+                    Image(systemName: "battery.100percent", variableValue: Double(mac.percent) / 100)
+                        .symbolRenderingMode(.hierarchical)
+                        .foregroundStyle(mac.tint)
+                        .symbolEffect(.pulse, options: .repeating, isActive: mac.isCharging && !reduceMotion)
+                        .font(.title3)
                 }
-
+                .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: mac.percent)
+            } else {
+                TileValue(text: "—")
+            }
+        } detail: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(service.mac?.statusText ?? "No battery")
+                    .perchNumeric()
                 if let buds = service.airPods, buds.hasAnyLevel {
-                    AirPodsLevels(buds: buds)
+                    Text(buds.shortLevels)
+                        .perchNumeric()
                 }
-
-                Spacer(minLength: 0)
             }
         }
     }
@@ -85,36 +53,15 @@ private extension MacBattery {
     }
 }
 
-private struct AirPodsLevels: View {
-    var buds: AirPodsBattery
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: buds.symbolName)
-                .font(.caption.weight(.semibold))
-                .symbolRenderingMode(.hierarchical)
-            if buds.left == nil, buds.right == nil, let single = buds.single {
-                Text("\(single)%")
-                    .perchNumeric()
-            } else {
-                level("L", buds.left)
-                level("R", buds.right)
-                level("C", buds.caseLevel)
-            }
+private extension AirPodsBattery {
+    var shortLevels: String {
+        if left == nil, right == nil, let single {
+            return "\(single)%"
         }
-        .font(.system(.caption, design: .rounded).weight(.medium))
-        .foregroundStyle(.secondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.75)
-        .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: buds)
-    }
-
-    @ViewBuilder
-    private func level(_ label: String, _ value: Int?) -> some View {
-        if let value {
-            Text("\(label) \(value)")
-                .perchNumeric()
-        }
+        var parts: [String] = []
+        if let left { parts.append("L \(left)") }
+        if let right { parts.append("R \(right)") }
+        if parts.isEmpty, let caseLevel { parts.append("Case \(caseLevel)") }
+        return parts.joined(separator: "  ")
     }
 }

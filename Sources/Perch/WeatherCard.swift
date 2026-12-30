@@ -5,37 +5,37 @@ struct WeatherCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        WidgetChrome(title: Config.weatherLocationName, accessibilityLabel: accessibilityText) {
-            if let weather = service.weather {
-                VStack(alignment: .leading, spacing: 8) {
+        SmallTile(label: "Weather", accessibilityLabel: accessibilityText) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                TileValue(text: temperatureText)
+                if let weather = service.weather {
                     Image(systemName: weather.symbolName)
-                        .font(.title2)
+                        .font(.title3)
                         .symbolRenderingMode(.multicolor)
-                    Text("\(weather.temperatureC)°")
-                        .font(.system(.title, design: .rounded).weight(.semibold))
-                        .perchNumeric()
-                        .foregroundStyle(.primary)
-                    Text(weather.conditionText)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
-                .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: weather.temperatureC)
-            } else if service.failed {
-                Text("Unavailable")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else {
-                Text("Loading…")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
+            .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: service.weather?.temperatureC)
+        } detail: {
+            Text(detailText)
+                .perchNumeric()
         }
+    }
+
+    private var temperatureText: String {
+        guard let weather = service.weather else { return "—" }
+        return "\(weather.temperatureC)°"
+    }
+
+    private var detailText: String {
+        if let weather = service.weather {
+            return weather.detailText
+        }
+        return service.failed ? "Unavailable" : "Loading…"
     }
 
     private var accessibilityText: String {
         if let weather = service.weather {
-            return "\(Config.weatherLocationName), \(weather.temperatureC) degrees, \(weather.conditionText)"
+            return "\(Config.weatherLocationName), \(weather.temperatureC) degrees, \(weather.detailText)"
         }
         if service.failed {
             return "\(Config.weatherLocationName), weather unavailable"

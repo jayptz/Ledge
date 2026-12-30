@@ -13,6 +13,9 @@ struct NotchView: View {
 
     var body: some View {
         ZStack(alignment: .top) {
+            if model.isOpen {
+                openBackdrop
+            }
             widgets
                 .padding(.top, model.notchSize.height)
                 .opacity(model.isOpen ? 1 : 0)
@@ -43,6 +46,19 @@ struct NotchView: View {
         }
     }
 
+    /// Solid black so the open panel merges with the notch and text behind the tiles cannot show through.
+    private var openBackdrop: some View {
+        UnevenRoundedRectangle(
+            topLeadingRadius: 0,
+            bottomLeadingRadius: 18,
+            bottomTrailingRadius: 18,
+            topTrailingRadius: 0,
+            style: .continuous
+        )
+        .fill(Color.black)
+        .frame(width: model.openSize.width, height: model.openSize.height)
+    }
+
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
     /// The top inset is the physical notch: those pixels are not on the display.
     private var widgets: some View {
@@ -50,24 +66,33 @@ struct NotchView: View {
             VStack(spacing: NotchLayout.spacing) {
                 MusicCard(service: music, lyrics: lyrics)
                     .frame(height: NotchLayout.musicHeight)
-                HStack(alignment: .top, spacing: NotchLayout.spacing) {
+                tileRow {
                     BatteryCard(service: battery)
-                    StatsCard(service: stats)
+                    MemoryCard(service: stats)
+                    CPUCard(service: stats)
+                }
+                tileRow {
                     WeatherCard(service: weather)
                     FocusTimerCard(service: focus)
                     DateCard()
                 }
-                .frame(height: NotchLayout.tileHeight)
             }
         }
         .padding(.top, NotchLayout.inset)
         .padding(.horizontal, NotchLayout.inset)
-        .padding(.bottom, NotchLayout.inset)
+        .padding(.bottom, NotchLayout.bottomInset)
         .frame(
             width: model.openSize.width,
             height: max(0, model.openSize.height - model.notchSize.height),
             alignment: .top
         )
+    }
+
+    private func tileRow<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        HStack(alignment: .top, spacing: NotchLayout.spacing) {
+            content()
+        }
+        .frame(height: NotchLayout.tileHeight)
     }
 }
 
@@ -103,23 +128,14 @@ struct WidgetChrome<Content: View>: View {
 struct DateCard: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
-            WidgetChrome(
-                title: "Date",
-                accessibilityLabel: context.date.formatted(.dateTime.weekday(.wide).month(.wide).day())
+            SmallTile(
+                label: "Date",
+                accessibilityLabel: context.date.formatted(.dateTime.weekday(.wide).month(.wide).day().hour().minute())
             ) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(context.date.formatted(.dateTime.weekday(.abbreviated)))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.red)
-                        .textCase(.uppercase)
-                    Text(context.date.formatted(.dateTime.day()))
-                        .font(.system(.title, design: .rounded).weight(.semibold))
-                        .perchNumeric()
-                        .foregroundStyle(.primary)
-                    Text(context.date.formatted(.dateTime.month(.abbreviated)))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                TileValue(text: context.date.formatted(.dateTime.weekday(.abbreviated).day()))
+            } detail: {
+                Text(context.date.formatted(.dateTime.hour().minute()))
+                    .perchNumeric()
             }
         }
     }
