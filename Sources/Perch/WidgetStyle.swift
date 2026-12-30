@@ -26,12 +26,15 @@ enum NotchGlass {
 /// borderless panel it falls back to a flat dark plate. `NSGlassEffectView` samples the desktop.
 struct GlassPlate<Content: View>: View {
     var cornerRadius: CGFloat = NotchLayout.tileRadius
+    /// Small tiles use a dark tint so text behind the panel cannot show through. The music card leaves this nil.
+    var tint: NSColor? = nil
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
         GlassPlateHost(
             cornerRadius: cornerRadius,
+            tint: tint,
             reduceTransparency: reduceTransparency,
             content: content()
         )
@@ -57,6 +60,7 @@ struct WidgetGlassGroup<Content: View>: View {
 
 private struct GlassPlateHost<Content: View>: NSViewRepresentable {
     var cornerRadius: CGFloat
+    var tint: NSColor?
     var reduceTransparency: Bool
     var content: Content
 
@@ -66,42 +70,42 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
 
     func makeNSView(context: Context) -> PlateHostView {
         let host = PlateHostView()
-        context.coordinator.install(on: host, content: content, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+        context.coordinator.install(on: host, content: content, cornerRadius: cornerRadius, tint: tint, reduceTransparency: reduceTransparency)
         return host
     }
 
     func updateNSView(_ host: PlateHostView, context: Context) {
-        context.coordinator.update(host: host, content: content, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+        context.coordinator.update(host: host, content: content, cornerRadius: cornerRadius, tint: tint, reduceTransparency: reduceTransparency)
     }
 
     final class Coordinator {
         private var hosting: NSHostingView<Content>?
         private var mode: Mode?
 
-        func install(on host: PlateHostView, content: Content, cornerRadius: CGFloat, reduceTransparency: Bool) {
+        func install(on host: PlateHostView, content: Content, cornerRadius: CGFloat, tint: NSColor?, reduceTransparency: Bool) {
             let hosting = NSHostingView(rootView: content)
             hosting.sizingOptions = []
             hosting.translatesAutoresizingMaskIntoConstraints = true
             hosting.autoresizingMask = [.width, .height]
             Self.clearBackground(hosting)
             self.hosting = hosting
-            rebuild(host: host, hosting: hosting, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            rebuild(host: host, hosting: hosting, cornerRadius: cornerRadius, tint: tint, reduceTransparency: reduceTransparency)
         }
 
-        func update(host: PlateHostView, content: Content, cornerRadius: CGFloat, reduceTransparency: Bool) {
+        func update(host: PlateHostView, content: Content, cornerRadius: CGFloat, tint: NSColor?, reduceTransparency: Bool) {
             hosting?.rootView = content
-            let next = Mode(cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            let next = Mode(cornerRadius: cornerRadius, tinted: tint != nil, reduceTransparency: reduceTransparency)
             if mode != next, let hosting {
-                rebuild(host: host, hosting: hosting, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+                rebuild(host: host, hosting: hosting, cornerRadius: cornerRadius, tint: tint, reduceTransparency: reduceTransparency)
             }
         }
 
-        private func rebuild(host: PlateHostView, hosting: NSHostingView<Content>, cornerRadius: CGFloat, reduceTransparency: Bool) {
-            mode = Mode(cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+        private func rebuild(host: PlateHostView, hosting: NSHostingView<Content>, cornerRadius: CGFloat, tint: NSColor?, reduceTransparency: Bool) {
+            mode = Mode(cornerRadius: cornerRadius, tinted: tint != nil, reduceTransparency: reduceTransparency)
             host.subviews.forEach { $0.removeFromSuperview() }
             hosting.removeFromSuperview()
 
-            let effect = makeEffect(cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            let effect = makeEffect(cornerRadius: cornerRadius, tint: tint, reduceTransparency: reduceTransparency)
             effect.frame = host.bounds
             effect.autoresizingMask = [.width, .height]
             host.addSubview(effect)
@@ -118,11 +122,11 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
             host.hostingView = hosting
         }
 
-        private func makeEffect(cornerRadius: CGFloat, reduceTransparency: Bool) -> NSView {
+        private func makeEffect(cornerRadius: CGFloat, tint: NSColor?, reduceTransparency: Bool) -> NSView {
             if reduceTransparency {
                 let solid = NSView()
                 solid.wantsLayer = true
-                solid.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+                solid.layer?.backgroundColor = (tint == nil ? NSColor.windowBackgroundColor : NSColor.black).cgColor
                 solid.layer?.cornerRadius = cornerRadius
                 solid.layer?.cornerCurve = .continuous
                 solid.layer?.masksToBounds = true
@@ -132,6 +136,7 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
                 let glass = NSGlassEffectView()
                 glass.cornerRadius = cornerRadius
                 glass.style = .regular
+                glass.tintColor = tint
                 return glass
             }
             let effect = NSVisualEffectView()
@@ -142,6 +147,13 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
             effect.layer?.cornerRadius = cornerRadius
             effect.layer?.cornerCurve = .continuous
             effect.layer?.masksToBounds = true
+            if let tint {
+                let dim = CALayer()
+                dim.backgroundColor = tint.cgColor
+                dim.frame = effect.bounds
+                dim.autoresizingMask = [.layerWidthSizable, .layerHeightSizable]
+                effect.layer?.addSublayer(dim)
+            }
             return effect
         }
 
@@ -154,6 +166,7 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
 
     private struct Mode: Equatable {
         var cornerRadius: CGFloat
+        var tinted: Bool
         var reduceTransparency: Bool
     }
 }
