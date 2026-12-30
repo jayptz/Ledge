@@ -3,7 +3,7 @@ import SwiftUI
 struct FocusTimerCard: View {
     @ObservedObject var service: FocusTimerService
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var bounce = 0
+    @PerchState private var bounce = 0
 
     var body: some View {
         WidgetChrome(title: service.phase.title, accessibilityLabel: accessibilityText) {

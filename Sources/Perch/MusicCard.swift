@@ -4,11 +4,10 @@ import SwiftUI
 struct MusicCard: View {
     @ObservedObject var service: MusicService
     @ObservedObject var lyrics: LyricsService
-    var artworkNamespace: Namespace.ID
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var playBounce = 0
-    @State private var skipBounce = 0
+    @PerchState private var playBounce = 0
+    @PerchState private var skipBounce = 0
 
     var body: some View {
         WidgetChrome(title: "Music", accessibilityLabel: accessibilityText) {
@@ -92,7 +91,6 @@ struct MusicCard: View {
         .frame(width: 48, height: 48)
         .background(.quaternary)
         .perchInnerClip()
-        .matchedGeometryEffect(id: "music.artwork", in: artworkNamespace)
     }
 
     private func controls(isPlaying: Bool) -> some View {
