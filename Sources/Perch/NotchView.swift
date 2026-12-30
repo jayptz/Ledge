@@ -14,16 +14,15 @@ struct NotchView: View {
     var body: some View {
         ZStack(alignment: .top) {
             if model.isOpen {
-                openBackdrop
+                PanelBackdrop(
+                    artwork: music.nowPlaying?.artwork,
+                    artworkKey: music.nowPlaying.map { "\($0.trackKey)|\($0.artwork != nil)" },
+                    notchHeight: model.notchSize.height,
+                    size: model.openSize
+                )
             }
             widgets
                 .padding(.top, model.notchSize.height)
-                .opacity(model.isOpen ? 1 : 0)
-                .animation(
-                    PerchMotion.animation(reduceMotion: reduceMotion)
-                        .delay(model.isOpen && !reduceMotion ? 0.14 : 0),
-                    value: model.isOpen
-                )
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .trailing) {
@@ -46,35 +45,29 @@ struct NotchView: View {
         }
     }
 
-    /// Solid black so the open panel merges with the notch and text behind the tiles cannot show through.
-    private var openBackdrop: some View {
-        UnevenRoundedRectangle(
-            topLeadingRadius: 0,
-            bottomLeadingRadius: 18,
-            bottomTrailingRadius: 18,
-            topTrailingRadius: 0,
-            style: .continuous
-        )
-        .fill(Color.black)
-        .frame(width: model.openSize.width, height: model.openSize.height)
-    }
-
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
     /// The top inset is the physical notch: those pixels are not on the display.
     private var widgets: some View {
-        WidgetGlassGroup(isVisible: model.isOpen) {
+        WidgetGlassGroup {
             VStack(spacing: NotchLayout.spacing) {
                 MusicCard(service: music, lyrics: lyrics)
                     .frame(height: NotchLayout.musicHeight)
+                    .tileReveal(isOpen: model.isOpen, index: 0, reduceMotion: reduceMotion)
                 tileRow {
                     BatteryCard(service: battery)
+                        .tileReveal(isOpen: model.isOpen, index: 1, reduceMotion: reduceMotion)
                     MemoryCard(service: stats)
+                        .tileReveal(isOpen: model.isOpen, index: 2, reduceMotion: reduceMotion)
                     CPUCard(service: stats)
+                        .tileReveal(isOpen: model.isOpen, index: 3, reduceMotion: reduceMotion)
                 }
                 tileRow {
                     WeatherCard(service: weather)
+                        .tileReveal(isOpen: model.isOpen, index: 4, reduceMotion: reduceMotion)
                     FocusTimerCard(service: focus)
+                        .tileReveal(isOpen: model.isOpen, index: 5, reduceMotion: reduceMotion)
                     DateCard()
+                        .tileReveal(isOpen: model.isOpen, index: 6, reduceMotion: reduceMotion)
                 }
             }
         }
@@ -109,7 +102,7 @@ struct WidgetChrome<Content: View>: View {
 
     var body: some View {
         GlassPlate {
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
@@ -130,6 +123,7 @@ struct DateCard: View {
         TimelineView(.everyMinute) { context in
             SmallTile(
                 label: "Date",
+                symbol: "calendar",
                 accessibilityLabel: context.date.formatted(.dateTime.weekday(.wide).month(.wide).day().hour().minute())
             ) {
                 TileValue(text: context.date.formatted(.dateTime.weekday(.abbreviated).day()))

@@ -5,7 +5,7 @@ struct BatteryCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        SmallTile(label: "Battery", accessibilityLabel: accessibilityText) {
+        SmallTile(label: "Battery", symbol: "battery.100percent", accessibilityLabel: accessibilityText) {
             if let mac = service.mac {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     TileValue(text: "\(mac.percent)%")

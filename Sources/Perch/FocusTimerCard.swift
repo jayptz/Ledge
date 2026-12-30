@@ -6,7 +6,7 @@ struct FocusTimerCard: View {
     @PerchState private var bounce = 0
 
     var body: some View {
-        SmallTile(label: "Focus", accessibilityLabel: accessibilityText) {
+        SmallTile(label: "Focus", symbol: "timer", accessibilityLabel: accessibilityText) {
             TileValue(text: service.countdownText)
                 .foregroundStyle(Color.accentColor)
                 .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: service.countdownText)
@@ -32,6 +32,7 @@ struct FocusTimerCard: View {
                 .accessibilityLabel("Reset")
             }
             .font(.caption.weight(.semibold))
+            .controlSize(.mini)
         }
     }
 

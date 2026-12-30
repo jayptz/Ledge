@@ -5,7 +5,7 @@ struct WeatherCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        SmallTile(label: "Weather", accessibilityLabel: accessibilityText) {
+        SmallTile(label: "Weather", symbol: "cloud", accessibilityLabel: accessibilityText) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 TileValue(text: temperatureText)
                 if let weather = service.weather {

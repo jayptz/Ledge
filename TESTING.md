@@ -62,12 +62,15 @@ Layout
 - [ ] Music and lyrics are the wide top card.
 - [ ] Battery, Memory, and CPU sit in the first row. Weather, Focus, and Date sit in the second.
 - [ ] Each small tile shows a label, a large value, and one detail line. Nothing is clipped.
-- [ ] The open panel sits on a solid black base that merges with the notch.
+- [ ] The top of the open panel stays black and merges with the notch, then fades into a soft color wash.
+- [ ] While music is playing, the wash picks up the album artwork colors. With nothing playing, it is a faint accent gradient.
+- [ ] Tiles and the music card look like Liquid Glass, with edge highlights, not flat gray plates.
 - [ ] Every tile is fully visible. Buttons and the date are not cut off at the bottom.
-- [ ] Text from the window behind does not show through the tiles.
+- [ ] Text stays readable over the wash.
 - [ ] Changing numbers (battery, CPU, temperature, timer, song time) roll instead of jumping.
+- [ ] Tiles spring in one after another when the panel opens.
 - [ ] System Settings → Accessibility → Display → Reduce Motion: panel and tiles fade instead of springing.
-- [ ] System Settings → Accessibility → Display → Reduce Transparency: tiles become solid dark instead of glass.
+- [ ] System Settings → Accessibility → Display → Reduce Transparency: tiles use a thin material instead of glass.
 
 ## Phase 2: file shelf
 

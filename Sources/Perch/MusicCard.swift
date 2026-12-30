@@ -12,16 +12,16 @@ struct MusicCard: View {
     var body: some View {
         WidgetChrome(title: "Music", accessibilityLabel: accessibilityText) {
             if let track = service.nowPlaying {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .center, spacing: 10) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .center, spacing: 8) {
                         artwork(track.artwork, isPlaying: track.isPlaying)
-                        VStack(alignment: .leading, spacing: 2) {
+                        VStack(alignment: .leading, spacing: 1) {
                             Text(track.title)
-                                .font(.headline)
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                             Text(track.artist)
-                                .font(.caption)
+                                .font(.caption2)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(1)
                         }
@@ -42,6 +42,7 @@ struct MusicCard: View {
                     .font(.caption2)
                     .perchNumeric()
                     .foregroundStyle(.secondary)
+                    .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: track.position)
 
                     if let display = lyrics.display(at: track.position) {
                         VStack(alignment: .leading, spacing: 1) {
@@ -83,18 +84,18 @@ struct MusicCard: View {
                     .aspectRatio(contentMode: .fill)
             } else {
                 Image(systemName: "music.note")
-                    .font(.headline)
+                    .font(.caption)
                     .foregroundStyle(.secondary)
                     .symbolEffect(.variableColor.iterative, isActive: isPlaying && !reduceMotion)
             }
         }
-        .frame(width: 48, height: 48)
+        .frame(width: NotchLayout.artworkSize, height: NotchLayout.artworkSize)
         .background(.quaternary)
         .perchInnerClip()
     }
 
     private func controls(isPlaying: Bool) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             Button {
                 skipBounce += 1
                 service.previousTrack()
@@ -102,7 +103,7 @@ struct MusicCard: View {
                 Image(systemName: "backward.fill")
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : skipBounce)
             }
-            .buttonStyle(.plain)
+            .perchGlassButton()
             .accessibilityLabel("Previous track")
 
             Button {
@@ -110,6 +111,7 @@ struct MusicCard: View {
                 service.playPause()
             } label: {
                 Image(systemName: isPlaying ? "pause.fill" : "play.fill")
+                    .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : playBounce)
             }
             .perchGlassButton()
@@ -122,12 +124,14 @@ struct MusicCard: View {
                 Image(systemName: "forward.fill")
                     .symbolEffect(.bounce, value: reduceMotion ? 0 : skipBounce)
             }
-            .buttonStyle(.plain)
+            .perchGlassButton()
             .accessibilityLabel("Next track")
         }
-        .font(.body.weight(.semibold))
+        .font(.caption.weight(.semibold))
         .foregroundStyle(.primary)
         .labelStyle(.iconOnly)
+        .controlSize(.small)
+        .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: isPlaying)
     }
 
     private func clampedPosition(_ track: NowPlaying) -> Double {
