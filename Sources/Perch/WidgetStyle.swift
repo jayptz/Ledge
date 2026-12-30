@@ -109,10 +109,13 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
 
             if #available(macOS 26.0, *), let glass = effect as? NSGlassEffectView, !reduceTransparency {
                 glass.contentView = hosting
+                hosting.frame = glass.bounds
+                hosting.autoresizingMask = [.width, .height]
             } else {
                 hosting.frame = effect.bounds
                 effect.addSubview(hosting)
             }
+            host.hostingView = hosting
         }
 
         private func makeEffect(cornerRadius: CGFloat, reduceTransparency: Bool) -> NSView {
@@ -157,6 +160,7 @@ private struct GlassPlateHost<Content: View>: NSViewRepresentable {
 
 private final class PlateHostView: NSView {
     var effectView: NSView?
+    var hostingView: NSView?
 
     override var isOpaque: Bool { false }
 
@@ -167,6 +171,8 @@ private final class PlateHostView: NSView {
     override func layout() {
         super.layout()
         effectView?.frame = bounds
+        // NSGlassEffectView does not always resize its content view with the tile.
+        hostingView?.frame = effectView?.bounds ?? bounds
     }
 }
 
@@ -228,12 +234,16 @@ private struct GlassGroupHost<Content: View>: NSViewRepresentable {
                 container.frame = host.bounds
                 container.autoresizingMask = [.width, .height]
                 container.contentView = hosting
+                hosting.frame = container.bounds
+                hosting.autoresizingMask = [.width, .height]
                 host.addSubview(container)
                 host.containerView = container
+                host.hostingView = hosting
             } else {
                 hosting.frame = host.bounds
                 host.addSubview(hosting)
                 host.containerView = hosting
+                host.hostingView = hosting
             }
         }
 
@@ -246,6 +256,7 @@ private struct GlassGroupHost<Content: View>: NSViewRepresentable {
 
 private final class GroupHostView: NSView {
     var containerView: NSView?
+    var hostingView: NSView?
 
     override var isOpaque: Bool { false }
 
@@ -256,6 +267,8 @@ private final class GroupHostView: NSView {
     override func layout() {
         super.layout()
         containerView?.frame = bounds
+        // The glass container does not always keep its content view the same size as the panel.
+        hostingView?.frame = containerView?.bounds ?? bounds
     }
 }
 
