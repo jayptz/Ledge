@@ -1,6 +1,10 @@
 import AppKit
 import SwiftUI
 
+/// The macOS 27 SDK turns `@State` into a macro. Command Line Tools do not ship
+/// the SwiftUIMacros plugin, so this alias keeps the property-wrapper form.
+typealias PerchState<Value> = SwiftUI.State<Value>
+
 enum PerchMotion {
     static func animation(reduceMotion: Bool) -> Animation {
         reduceMotion ? .easeInOut(duration: 0.18) : .spring(duration: 0.35, bounce: 0.2)

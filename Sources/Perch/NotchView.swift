@@ -10,7 +10,6 @@ struct NotchView: View {
     @ObservedObject var focus: FocusTimerService
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var musicArtwork
 
     var body: some View {
         ZStack(alignment: .top) {
@@ -78,7 +77,7 @@ struct NotchView: View {
     private var widgets: some View {
         WidgetGlassGroup {
             VStack(spacing: NotchLayout.spacing) {
-                MusicCard(service: music, lyrics: lyrics, artworkNamespace: musicArtwork)
+                MusicCard(service: music, lyrics: lyrics)
                     .frame(height: NotchLayout.musicHeight)
                 HStack(alignment: .top, spacing: NotchLayout.spacing) {
                     BatteryCard(service: battery)
