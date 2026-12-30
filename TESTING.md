@@ -12,7 +12,7 @@ Quit from the bird in the menu bar, or Ctrl+C in the terminal.
 
 Idle
 
-- [ ] The notch looks normal. Nothing sits around it.
+- [ ] The notch looks normal. The collapsed drop has curved bottom corners, and nothing square sits around it.
 - [ ] Hover the notch for a moment. The panel opens below the physical notch.
 - [ ] Move the mouse away. The panel closes.
 
@@ -62,7 +62,7 @@ Layout
 - [ ] Music and lyrics are the wide top card.
 - [ ] Battery, Memory, Weather, Focus, and Date sit in the row underneath.
 - [ ] Nothing is drawn in the physical notch band.
-- [ ] The top of the panel stays pure black so it still merges with the notch.
+- [ ] The top of the open panel is transparent. There is no black bar across the menu bar.
 - [ ] Open the panel over a window or wallpaper. Each tile should blur and tint what is behind it, not sit as a flat dark card.
 - [ ] The gaps between tiles are clear, so the desktop shows through around the glass.
 - [ ] Changing numbers (battery, CPU, temperature, timer, song time) roll instead of jumping.
