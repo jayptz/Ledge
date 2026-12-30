@@ -5,7 +5,7 @@ struct MemoryCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        SmallTile(label: "Memory", accessibilityLabel: accessibilityText) {
+        SmallTile(label: "Memory", symbol: "memorychip", accessibilityLabel: accessibilityText) {
             VStack(alignment: .leading, spacing: 6) {
                 TileValue(text: memoryText)
                 CapsuleBar(fraction: service.stats?.memoryFraction ?? 0)
@@ -42,7 +42,7 @@ struct CPUCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        SmallTile(label: "CPU", accessibilityLabel: accessibilityText) {
+        SmallTile(label: "CPU", symbol: "cpu", accessibilityLabel: accessibilityText) {
             VStack(alignment: .leading, spacing: 6) {
                 TileValue(text: cpuText)
                 CapsuleBar(fraction: (service.stats?.cpuPercent ?? 0) / 100)

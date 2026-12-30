@@ -1,21 +1,26 @@
-import AppKit
 import SwiftUI
 
 /// Shared chrome for the six small tiles. The music card keeps its own layout.
 struct SmallTile<Middle: View, Detail: View>: View {
     var label: String
+    var symbol: String
     var accessibilityLabel: String
     @ViewBuilder var middle: () -> Middle
     @ViewBuilder var detail: () -> Detail
 
     var body: some View {
-        GlassPlate(tint: NSColor.black.withAlphaComponent(0.45)) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(label)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-                    .lineLimit(1)
+        GlassPlate {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 4) {
+                    Image(systemName: symbol)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(label)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                        .lineLimit(1)
+                }
                 middle()
                 Spacer(minLength: 0)
                 detail()
@@ -28,7 +33,6 @@ struct SmallTile<Middle: View, Detail: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityLabel(accessibilityLabel)
         }
-        .clipShape(NotchGlass.tileShape)
     }
 }
 
@@ -37,7 +41,7 @@ struct TileValue: View {
 
     var body: some View {
         Text(text)
-            .font(.system(.title2, design: .rounded).weight(.semibold))
+            .font(.system(.title3, design: .rounded).weight(.semibold))
             .perchNumeric()
             .foregroundStyle(.primary)
             .lineLimit(1)
