@@ -27,19 +27,16 @@ struct NotchView: View {
         .overlay(alignment: .trailing) {
             collapsedCountdown
         }
+        .clipShape(CollapsedNotchClip(isOpen: model.isOpen, bottomRadius: bottomRadius))
         .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: model.isOpen)
         .preferredColorScheme(.dark)
     }
 
-    /// Collapsed, the whole panel is black so it disappears into the notch.
-    /// Open, only the notch band stays black. The tiles sit on a clear window so glass can sample the desktop.
+    /// Collapsed, the curved black drop merges with the hardware notch.
+    /// Open, the window stays clear so the menu bar and desktop show through above the tiles.
     @ViewBuilder
     private var notchBackdrop: some View {
-        if model.isOpen {
-            Color.black
-                .frame(height: model.notchSize.height)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        } else {
+        if !model.isOpen {
             notchShape
                 .fill(Color.black)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -75,7 +72,7 @@ struct NotchView: View {
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
     /// The top inset is the physical notch: those pixels are not on the display.
     private var widgets: some View {
-        WidgetGlassGroup {
+        WidgetGlassGroup(isVisible: model.isOpen) {
             VStack(spacing: NotchLayout.spacing) {
                 MusicCard(service: music, lyrics: lyrics)
                     .frame(height: NotchLayout.musicHeight)
@@ -97,6 +94,25 @@ struct NotchView: View {
             height: max(0, model.openSize.height - model.notchSize.height),
             alignment: .top
         )
+    }
+}
+
+/// Collapsed, clip to the curved notch drop. Open, leave the window rectangular and clear.
+private struct CollapsedNotchClip: Shape {
+    var isOpen: Bool
+    var bottomRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        if isOpen {
+            return Path(rect)
+        }
+        return UnevenRoundedRectangle(
+            topLeadingRadius: 0,
+            bottomLeadingRadius: bottomRadius,
+            bottomTrailingRadius: bottomRadius,
+            topTrailingRadius: 0,
+            style: .continuous
+        ).path(in: rect)
     }
 }
 

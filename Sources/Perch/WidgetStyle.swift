@@ -40,6 +40,7 @@ struct GlassPlate<Content: View>: View {
 }
 
 struct WidgetGlassGroup<Content: View>: View {
+    var isVisible: Bool = true
     @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
@@ -47,6 +48,7 @@ struct WidgetGlassGroup<Content: View>: View {
         GlassGroupHost(
             spacing: NotchLayout.spacing + 4,
             reduceTransparency: reduceTransparency,
+            isVisible: isVisible,
             content: content()
         )
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -171,6 +173,7 @@ private final class PlateHostView: NSView {
 private struct GlassGroupHost<Content: View>: NSViewRepresentable {
     var spacing: CGFloat
     var reduceTransparency: Bool
+    var isVisible: Bool
     var content: Content
 
     func makeCoordinator() -> Coordinator {
@@ -180,11 +183,13 @@ private struct GlassGroupHost<Content: View>: NSViewRepresentable {
     func makeNSView(context: Context) -> GroupHostView {
         let host = GroupHostView()
         context.coordinator.install(on: host, content: content, spacing: spacing, reduceTransparency: reduceTransparency)
+        host.isHidden = !isVisible
         return host
     }
 
     func updateNSView(_ host: GroupHostView, context: Context) {
         context.coordinator.update(host: host, content: content, spacing: spacing, reduceTransparency: reduceTransparency)
+        host.isHidden = !isVisible
     }
 
     final class Coordinator {
