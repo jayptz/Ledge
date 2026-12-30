@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 enum PerchMotion {
@@ -16,38 +17,236 @@ enum NotchGlass {
     }
 }
 
-/// Liquid Glass on macOS 26, ultra-thin material earlier, solid fill when Reduce Transparency is on.
-struct WidgetGlassBackground: ViewModifier {
+/// Desktop-sampling glass for a floating panel.
+/// SwiftUI `.glassEffect()` only lenses content already inside the same window, so on this
+/// borderless panel it falls back to a flat dark plate. `NSGlassEffectView` samples the desktop.
+struct GlassPlate<Content: View>: View {
+    var cornerRadius: CGFloat = NotchLayout.tileRadius
+    @ViewBuilder var content: () -> Content
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.background(Color(nsColor: .windowBackgroundColor), in: NotchGlass.tileShape)
-        } else if #available(macOS 26.0, *) {
-            content.glassEffect(.regular, in: NotchGlass.tileShape)
-        } else {
-            content.background(.ultraThinMaterial, in: NotchGlass.tileShape)
-        }
+    var body: some View {
+        GlassPlateHost(
+            cornerRadius: cornerRadius,
+            reduceTransparency: reduceTransparency,
+            content: content()
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
 struct WidgetGlassGroup<Content: View>: View {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: () -> Content
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-    @ViewBuilder
     var body: some View {
-        if reduceTransparency {
-            content()
-        } else if #available(macOS 26.0, *) {
-            // Spacing matches the 8pt tile gap so neighboring glass can blend at the edges.
-            GlassEffectContainer(spacing: NotchLayout.spacing) {
-                content()
-            }
-        } else {
-            content()
+        GlassGroupHost(
+            spacing: NotchLayout.spacing + 4,
+            reduceTransparency: reduceTransparency,
+            content: content()
+        )
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+private struct GlassPlateHost<Content: View>: NSViewRepresentable {
+    var cornerRadius: CGFloat
+    var reduceTransparency: Bool
+    var content: Content
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> PlateHostView {
+        let host = PlateHostView()
+        context.coordinator.install(on: host, content: content, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+        return host
+    }
+
+    func updateNSView(_ host: PlateHostView, context: Context) {
+        context.coordinator.update(host: host, content: content, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+    }
+
+    final class Coordinator {
+        private var hosting: NSHostingView<Content>?
+        private var mode: Mode?
+
+        func install(on host: PlateHostView, content: Content, cornerRadius: CGFloat, reduceTransparency: Bool) {
+            let hosting = NSHostingView(rootView: content)
+            hosting.sizingOptions = []
+            hosting.translatesAutoresizingMaskIntoConstraints = true
+            hosting.autoresizingMask = [.width, .height]
+            Self.clearBackground(hosting)
+            self.hosting = hosting
+            rebuild(host: host, hosting: hosting, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
         }
+
+        func update(host: PlateHostView, content: Content, cornerRadius: CGFloat, reduceTransparency: Bool) {
+            hosting?.rootView = content
+            let next = Mode(cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            if mode != next, let hosting {
+                rebuild(host: host, hosting: hosting, cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            }
+        }
+
+        private func rebuild(host: PlateHostView, hosting: NSHostingView<Content>, cornerRadius: CGFloat, reduceTransparency: Bool) {
+            mode = Mode(cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            host.subviews.forEach { $0.removeFromSuperview() }
+            hosting.removeFromSuperview()
+
+            let effect = makeEffect(cornerRadius: cornerRadius, reduceTransparency: reduceTransparency)
+            effect.frame = host.bounds
+            effect.autoresizingMask = [.width, .height]
+            host.addSubview(effect)
+            host.effectView = effect
+
+            if #available(macOS 26.0, *), let glass = effect as? NSGlassEffectView, !reduceTransparency {
+                glass.contentView = hosting
+            } else {
+                hosting.frame = effect.bounds
+                effect.addSubview(hosting)
+            }
+        }
+
+        private func makeEffect(cornerRadius: CGFloat, reduceTransparency: Bool) -> NSView {
+            if reduceTransparency {
+                let solid = NSView()
+                solid.wantsLayer = true
+                solid.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
+                solid.layer?.cornerRadius = cornerRadius
+                solid.layer?.cornerCurve = .continuous
+                solid.layer?.masksToBounds = true
+                return solid
+            }
+            if #available(macOS 26.0, *) {
+                let glass = NSGlassEffectView()
+                glass.cornerRadius = cornerRadius
+                glass.style = .regular
+                return glass
+            }
+            let effect = NSVisualEffectView()
+            effect.material = .hudWindow
+            effect.blendingMode = .behindWindow
+            effect.state = .active
+            effect.wantsLayer = true
+            effect.layer?.cornerRadius = cornerRadius
+            effect.layer?.cornerCurve = .continuous
+            effect.layer?.masksToBounds = true
+            return effect
+        }
+
+        private static func clearBackground(_ view: NSView) {
+            view.wantsLayer = true
+            view.layer?.isOpaque = false
+            view.layer?.backgroundColor = NSColor.clear.cgColor
+        }
+    }
+
+    private struct Mode: Equatable {
+        var cornerRadius: CGFloat
+        var reduceTransparency: Bool
+    }
+}
+
+private final class PlateHostView: NSView {
+    var effectView: NSView?
+
+    override var isOpaque: Bool { false }
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+    }
+
+    override func layout() {
+        super.layout()
+        effectView?.frame = bounds
+    }
+}
+
+private struct GlassGroupHost<Content: View>: NSViewRepresentable {
+    var spacing: CGFloat
+    var reduceTransparency: Bool
+    var content: Content
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> GroupHostView {
+        let host = GroupHostView()
+        context.coordinator.install(on: host, content: content, spacing: spacing, reduceTransparency: reduceTransparency)
+        return host
+    }
+
+    func updateNSView(_ host: GroupHostView, context: Context) {
+        context.coordinator.update(host: host, content: content, spacing: spacing, reduceTransparency: reduceTransparency)
+    }
+
+    final class Coordinator {
+        private var hosting: NSHostingView<Content>?
+        private var usedContainer = false
+
+        func install(on host: GroupHostView, content: Content, spacing: CGFloat, reduceTransparency: Bool) {
+            let hosting = NSHostingView(rootView: content)
+            hosting.sizingOptions = []
+            hosting.autoresizingMask = [.width, .height]
+            hosting.wantsLayer = true
+            hosting.layer?.isOpaque = false
+            hosting.layer?.backgroundColor = NSColor.clear.cgColor
+            self.hosting = hosting
+            rebuild(host: host, hosting: hosting, spacing: spacing, reduceTransparency: reduceTransparency)
+        }
+
+        func update(host: GroupHostView, content: Content, spacing: CGFloat, reduceTransparency: Bool) {
+            hosting?.rootView = content
+            let wantsContainer = !reduceTransparency && Self.supportsGlassContainer
+            if wantsContainer != usedContainer, let hosting {
+                rebuild(host: host, hosting: hosting, spacing: spacing, reduceTransparency: reduceTransparency)
+            } else if #available(macOS 26.0, *), let container = host.containerView as? NSGlassEffectContainerView {
+                container.spacing = spacing
+            }
+        }
+
+        private func rebuild(host: GroupHostView, hosting: NSHostingView<Content>, spacing: CGFloat, reduceTransparency: Bool) {
+            host.subviews.forEach { $0.removeFromSuperview() }
+            hosting.removeFromSuperview()
+            usedContainer = !reduceTransparency && Self.supportsGlassContainer
+
+            if #available(macOS 26.0, *), usedContainer {
+                let container = NSGlassEffectContainerView()
+                container.spacing = spacing
+                container.frame = host.bounds
+                container.autoresizingMask = [.width, .height]
+                container.contentView = hosting
+                host.addSubview(container)
+                host.containerView = container
+            } else {
+                hosting.frame = host.bounds
+                host.addSubview(hosting)
+                host.containerView = hosting
+            }
+        }
+
+        private static var supportsGlassContainer: Bool {
+            if #available(macOS 26.0, *) { return true }
+            return false
+        }
+    }
+}
+
+private final class GroupHostView: NSView {
+    var containerView: NSView?
+
+    override var isOpaque: Bool { false }
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: NSView.noIntrinsicMetric, height: NSView.noIntrinsicMetric)
+    }
+
+    override func layout() {
+        super.layout()
+        containerView?.frame = bounds
     }
 }
 
@@ -94,10 +293,6 @@ struct PerchContainerShape: ViewModifier {
 }
 
 extension View {
-    func widgetGlass() -> some View {
-        modifier(WidgetGlassBackground())
-    }
-
     func perchGlassButton() -> some View {
         modifier(PerchGlassButton())
     }

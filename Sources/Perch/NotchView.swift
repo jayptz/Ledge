@@ -13,25 +13,38 @@ struct NotchView: View {
     @Namespace private var musicArtwork
 
     var body: some View {
-        notchShape
-            .fill(Color.black)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .top) {
-                widgets
-                    .padding(.top, model.notchSize.height)
-                    .opacity(model.isOpen ? 1 : 0)
-                    .animation(
-                        PerchMotion.animation(reduceMotion: reduceMotion)
-                            .delay(model.isOpen && !reduceMotion ? 0.14 : 0),
-                        value: model.isOpen
-                    )
-            }
-            .overlay(alignment: .trailing) {
-                collapsedCountdown
-            }
-            .clipShape(notchShape)
-            .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: model.isOpen)
-            .preferredColorScheme(.dark)
+        ZStack(alignment: .top) {
+            notchBackdrop
+            widgets
+                .padding(.top, model.notchSize.height)
+                .opacity(model.isOpen ? 1 : 0)
+                .animation(
+                    PerchMotion.animation(reduceMotion: reduceMotion)
+                        .delay(model.isOpen && !reduceMotion ? 0.14 : 0),
+                    value: model.isOpen
+                )
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .trailing) {
+            collapsedCountdown
+        }
+        .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: model.isOpen)
+        .preferredColorScheme(.dark)
+    }
+
+    /// Collapsed, the whole panel is black so it disappears into the notch.
+    /// Open, only the notch band stays black. The tiles sit on a clear window so glass can sample the desktop.
+    @ViewBuilder
+    private var notchBackdrop: some View {
+        if model.isOpen {
+            Color.black
+                .frame(height: model.notchSize.height)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } else {
+            notchShape
+                .fill(Color.black)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     @ViewBuilder
@@ -100,19 +113,20 @@ struct WidgetChrome<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                .textCase(.uppercase)
-            content()
+        GlassPlate {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(title)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+                content()
+            }
+            .padding(NotchLayout.tilePadding)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .perchContainerShape()
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(accessibilityLabel)
         }
-        .padding(NotchLayout.tilePadding)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .perchContainerShape()
-        .widgetGlass()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel)
     }
 }
 

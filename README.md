@@ -8,6 +8,6 @@ swift run
 
 Hover the notch to open the widget panel. The menu-bar bird quits. See `TESTING.md` for the Phase 1 checklist.
 
-Tiles follow macOS 26 Liquid Glass when the system provides it, and fall back to ultra-thin material on macOS 14 and 15.
+Tiles use macOS 26 Liquid Glass that samples the desktop behind the notch panel, and fall back to a behind-window material on macOS 14 and 15.
 
 Weather coordinates, pomodoro lengths, and the collapsed timer countdown live in `Sources/Perch/Config.swift`.
