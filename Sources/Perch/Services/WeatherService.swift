@@ -49,7 +49,7 @@ final class WeatherService: ObservableObject {
         task?.cancel()
         task = Task { [weak self] in
             let result = await WeatherClient.fetch()
-            await MainActor.run {
+            await MainActor.run { [weak self] in
                 guard let self, self.isMonitoring, !Task.isCancelled else { return }
                 switch result {
                 case .success(let snapshot):

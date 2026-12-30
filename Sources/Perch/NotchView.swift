@@ -9,6 +9,9 @@ struct NotchView: View {
     @ObservedObject var lyrics: LyricsService
     @ObservedObject var focus: FocusTimerService
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var musicArtwork
+
     var body: some View {
         notchShape
             .fill(Color.black)
@@ -18,7 +21,8 @@ struct NotchView: View {
                     .padding(.top, model.notchSize.height)
                     .opacity(model.isOpen ? 1 : 0)
                     .animation(
-                        .easeOut(duration: 0.16).delay(model.isOpen ? 0.14 : 0),
+                        PerchMotion.animation(reduceMotion: reduceMotion)
+                            .delay(model.isOpen && !reduceMotion ? 0.14 : 0),
                         value: model.isOpen
                     )
             }
@@ -26,7 +30,7 @@ struct NotchView: View {
                 collapsedCountdown
             }
             .clipShape(notchShape)
-            .animation(.spring(response: 0.4, dampingFraction: 0.78), value: model.isOpen)
+            .animation(PerchMotion.animation(reduceMotion: reduceMotion), value: model.isOpen)
             .preferredColorScheme(.dark)
     }
 
@@ -34,10 +38,11 @@ struct NotchView: View {
     private var collapsedCountdown: some View {
         if !model.isOpen, model.collapsedEarWidth > 0 {
             Text(focus.countdownText)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-                .monospacedDigit()
-                .foregroundStyle(.white.opacity(0.92))
+                .font(.system(.caption, design: .rounded).weight(.semibold))
+                .perchNumeric()
+                .foregroundStyle(.primary)
                 .frame(width: model.collapsedEarWidth, height: model.notchSize.height)
+                .accessibilityLabel("Focus timer \(focus.countdownText)")
         }
     }
 
@@ -58,17 +63,19 @@ struct NotchView: View {
     /// Fixed to the open size so the window animation clips the cards instead of squishing them.
     /// The top inset is the physical notch: those pixels are not on the display.
     private var widgets: some View {
-        VStack(spacing: NotchLayout.spacing) {
-            MusicCard(service: music, lyrics: lyrics)
-                .frame(height: NotchLayout.musicHeight)
-            HStack(alignment: .top, spacing: NotchLayout.spacing) {
-                BatteryCard(service: battery)
-                StatsCard(service: stats)
-                WeatherCard(service: weather)
-                FocusTimerCard(service: focus)
-                DateCard()
+        WidgetGlassGroup {
+            VStack(spacing: NotchLayout.spacing) {
+                MusicCard(service: music, lyrics: lyrics, artworkNamespace: musicArtwork)
+                    .frame(height: NotchLayout.musicHeight)
+                HStack(alignment: .top, spacing: NotchLayout.spacing) {
+                    BatteryCard(service: battery)
+                    StatsCard(service: stats)
+                    WeatherCard(service: weather)
+                    FocusTimerCard(service: focus)
+                    DateCard()
+                }
+                .frame(height: NotchLayout.tileHeight)
             }
-            .frame(height: NotchLayout.tileHeight)
         }
         .padding(.top, NotchLayout.inset)
         .padding(.horizontal, NotchLayout.inset)
@@ -83,36 +90,51 @@ struct NotchView: View {
 
 struct WidgetChrome<Content: View>: View {
     var title: String
+    var accessibilityLabel: String
     @ViewBuilder var content: () -> Content
 
+    init(title: String, accessibilityLabel: String? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.title = title
+        self.accessibilityLabel = accessibilityLabel ?? title
+        self.content = content
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 10, weight: .medium))
-                .foregroundStyle(.white.opacity(0.4))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
             content()
         }
-        .padding(10)
+        .padding(NotchLayout.tilePadding)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .perchContainerShape()
+        .widgetGlass()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(accessibilityLabel)
     }
 }
 
 struct DateCard: View {
     var body: some View {
-        WidgetChrome(title: "Date") {
-            TimelineView(.everyMinute) { context in
+        TimelineView(.everyMinute) { context in
+            WidgetChrome(
+                title: "Date",
+                accessibilityLabel: context.date.formatted(.dateTime.weekday(.wide).month(.wide).day())
+            ) {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(context.date.formatted(.dateTime.weekday(.abbreviated)).uppercased())
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.5))
+                    Text(context.date.formatted(.dateTime.weekday(.abbreviated)))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.red)
+                        .textCase(.uppercase)
                     Text(context.date.formatted(.dateTime.day()))
-                        .font(.system(size: 28, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(.white)
+                        .font(.system(.title, design: .rounded).weight(.semibold))
+                        .perchNumeric()
+                        .foregroundStyle(.primary)
                     Text(context.date.formatted(.dateTime.month(.abbreviated)))
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white.opacity(0.72))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }

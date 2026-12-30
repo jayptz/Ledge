@@ -25,8 +25,8 @@ Battery
 
 System stats
 
-- [ ] Memory shows used / total GB and a small bar.
-- [ ] CPU percent sits under the bar and changes within a couple of seconds.
+- [ ] Memory shows used / total GB and a linear gauge.
+- [ ] CPU shows a circular gauge and a percent that changes within a couple of seconds.
 - [ ] Disk shows free GB.
 
 Weather
@@ -39,6 +39,7 @@ Music
 - [ ] With Spotify and Music quit, the wide card says Not playing.
 - [ ] Open Spotify without playing. Perch should not launch it. Start a track. Title, artist, and artwork appear.
 - [ ] Play / pause, next, and previous work from the card.
+- [ ] A linear progress bar tracks the song position.
 - [ ] Repeat with Apple Music. The first control attempt should ask for Automation permission. Allow Perch (or Terminal, if macOS attributes the prompt to the launcher).
 - [ ] If both apps are open, the one that is playing wins.
 
@@ -61,6 +62,11 @@ Layout
 - [ ] Music and lyrics are the wide top card.
 - [ ] Battery, Memory, Weather, Focus, and Date sit in the row underneath.
 - [ ] Nothing is drawn in the physical notch band.
+- [ ] The top of the panel stays pure black so it still merges with the notch.
+- [ ] Tiles use Liquid Glass on macOS 26, or ultra-thin material on earlier macOS.
+- [ ] Changing numbers (battery, CPU, temperature, timer, song time) roll instead of jumping.
+- [ ] System Settings → Accessibility → Display → Reduce Motion: panel and tiles fade instead of springing.
+- [ ] System Settings → Accessibility → Display → Reduce Transparency: tiles become solid dark instead of glass.
 
 ## Phase 2: file shelf
 
