@@ -14,6 +14,7 @@ Idle
 
 - [ ] Idle, the notch looks normal. No black box hangs below the menu bar or sits beside the notch.
 - [ ] Hover the notch for a moment. The panel opens below the physical notch.
+- [ ] While the panel is open, menu bar buttons beside and under the notch still click.
 - [ ] Move the mouse away. The panel closes.
 
 Battery
