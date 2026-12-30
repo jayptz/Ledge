@@ -107,7 +107,7 @@ final class NotchPanel: NSPanel {
         hosting.setContentCompressionResistancePriority(NSLayoutConstraint.Priority(1), for: .vertical)
 
         if contentView == nil {
-            contentView = NSView(frame: NSRect(origin: .zero, size: frame.size))
+            contentView = NotchContentView(frame: NSRect(origin: .zero, size: frame.size))
         }
         guard let content = contentView else { return }
         content.wantsLayer = true
@@ -119,5 +119,23 @@ final class NotchPanel: NSPanel {
             hosting.topAnchor.constraint(equalTo: content.topAnchor),
             hosting.bottomAnchor.constraint(equalTo: content.bottomAnchor)
         ])
+    }
+
+    /// Height of the menu bar band at the top of the open panel. Clicks there go to the menu bar.
+    var menuBarPassthroughHeight: CGFloat = 0 {
+        didSet { (contentView as? NotchContentView)?.menuBarPassthroughHeight = menuBarPassthroughHeight }
+    }
+}
+
+/// The open panel covers the menu bar. Hits in that top band fall through to the buttons underneath.
+private final class NotchContentView: NSView {
+    var menuBarPassthroughHeight: CGFloat = 0
+
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+        if menuBarPassthroughHeight > 0, local.y >= bounds.height - menuBarPassthroughHeight {
+            return nil
+        }
+        return super.hitTest(point)
     }
 }

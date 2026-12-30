@@ -27,6 +27,8 @@ final class NotchController {
     private var closeItem: DispatchWorkItem?
     private var screenObserver: NSObjectProtocol?
     private var spaceObserver: NSObjectProtocol?
+    private var mouseMonitor: Any?
+    private var localMouseMonitor: Any?
     private var started = false
 
     private let openDelay: TimeInterval = 0.15
@@ -92,6 +94,13 @@ final class NotchController {
         ) { [weak self] _ in
             self?.panel.orderFrontRegardless()
         }
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] _ in
+            self?.updateClickThrough()
+        }
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(matching: [.mouseMoved, .leftMouseDragged]) { [weak self] event in
+            self?.updateClickThrough()
+            return event
+        }
     }
 
     deinit {
@@ -104,14 +113,37 @@ final class NotchController {
         if let spaceObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(spaceObserver)
         }
+        if let mouseMonitor {
+            NSEvent.removeMonitor(mouseMonitor)
+        }
+        if let localMouseMonitor {
+            NSEvent.removeMonitor(localMouseMonitor)
+        }
     }
 
     private func pollCursor() {
+        updateClickThrough()
         if hoverRect.contains(NSEvent.mouseLocation) {
             scheduleOpen()
         } else {
             scheduleClose()
         }
+    }
+
+    /// While the panel is open it covers the menu bar. Let those clicks through to the buttons underneath.
+    private func updateClickThrough() {
+        panel.menuBarPassthroughHeight = model.isOpen ? model.notchSize.height : 0
+        guard model.isOpen else {
+            panel.ignoresMouseEvents = true
+            return
+        }
+        panel.ignoresMouseEvents = menuBarBand.contains(NSEvent.mouseLocation)
+    }
+
+    private var menuBarBand: NSRect {
+        let frame = panel.frame
+        let height = model.notchSize.height
+        return NSRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height + 2)
     }
 
     private func scheduleOpen() {
@@ -159,7 +191,7 @@ final class NotchController {
             lyrics.follow(music.nowPlaying)
         }
         model.isOpen = open
-        panel.ignoresMouseEvents = !open
+        updateClickThrough()
         refreshCollapsedChrome()
         if open {
             panel.orderFrontRegardless()
